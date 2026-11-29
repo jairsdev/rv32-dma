@@ -17,6 +17,7 @@ Diagramas:
   axi_mem_ctrl_blocks - blocos do controlador da DMEM: frontend do interface_amba + SRAM on-chip (MAS 12.2)
   sequencia  - sequencia de uma operacao completa: configuracao, wfi, tiles, irq, W1C
   uvm_arquitetura - ambiente UVM do top-level, no formato da figura de referencia do SD242 §5
+  uvm_sequencia   - sequencia de um job no ambiente UVM: sequence, driver, firmware, monitor, scoreboard
 """
 import sys
 from pathlib import Path
@@ -573,12 +574,69 @@ def uvm_arquitetura():
     return d
 
 
+def uvm_sequencia():
+    """Sequencia de um job: do start_item da sequence ao veredito do scoreboard."""
+    d = Diagram("uvm_sequencia", "UVM - sequência de um job", 1320, 1200)
+    v, e = d.vertex, d.edge
+    irq = ST_MSG + "strokeColor=#D0021B;fontColor=#D0021B;dashed=1;"
+    tlm = ST_MSG + "strokeColor=#1CC0DD;fontColor=#0E8FB4;strokeWidth=2;"
+    up = (0, -10)
+
+    # quadros primeiro (ficam ao fundo)
+    v("f_opt", "opt [1º job]", 330, 165, 320, 60, ST_FRAME)
+    v("f_loop", "loop [tiles]", 815, 490, 150, 85, ST_FRAME)
+    v("f_end", "fim do teste", 15, 1005, 1290, 175, ST_FRAME)
+
+    lanes = [("seq", "Teste /<br>Sequence", 90, ST_MASTER), ("sqr", "Sequencer", 250, ST_MASTER),
+             ("drv", "Driver", 410, ST_MASTER), ("vif", "mm_if / top_tb<br>(IMEM, DMEM)", 570, ST_GRAY),
+             ("cpu", "CPU +<br>firmware", 730, ST_GRAY), ("dma", "DMA +<br>Acelerador", 890, ST_GRAY),
+             ("mon", "Monitor", 1050, ST_ADAPTER), ("sb", "Ref model ·<br>Scoreboard ·<br>Cobertura", 1210, ST_SWITCH)]
+    x = {}
+    for key, label, cx, st in lanes:
+        x[key] = cx
+        v(f"ll_{key}", "", cx - 1, 75, 2, 1100, ST_LIFELINE)
+        v(f"hd_{key}", label, cx - 70, 15, 140, 60, st)
+
+    def msg(cid, src, dst, y, label, style=ST_MSG):
+        e(cid, f"ll_{src}", f"ll_{dst}", (x[src], y), (x[dst], y), label, style, offset=up)
+
+    msg("m1", "seq", "sqr", 110, "start_item · randomize · finish_item", tlm)
+    msg("m2", "sqr", "drv", 145, "get_next_item (mm_job_item)", tlm)
+    msg("m3", "drv", "vif", 210, "rst_n = 0 · IMEM ← firmware.hex · DMEM = 0")
+    msg("m4", "drv", "vif", 260, "DMEM ← A, B e entrada da caixa (backdoor)")
+    msg("m5", "drv", "vif", 300, "MB_DOORBELL = job (por último) · 1º job: rst_n = 1")
+    msg("m6", "cpu", "vif", 345, "lw MB_DOORBELL ≠ MB_END → sw MB_STATE = RUN")
+    msg("m7", "mon", "vif", 390, "vê MB_STATE = RUN · lê dims, endereços, flags, A e B")
+    msg("m8", "cpu", "dma", 440, "sw ADDR_A/B/C, DIM_M/N/K · CTRL = START | IRQ_EN")
+    v("n_wait", "wfi / polling / contend<br>(MB_FLAGS)", 655, 460, 150, 36, ST_NOTE)
+    v("n_tiles", "carga A/B · cálculo · C<br>ver sequencia.svg", 822, 520, 136, 40, ST_NOTE)
+    msg("m9", "dma", "cpu", 605, "irq = DONE ∧ IRQ_EN", irq)
+    msg("m9b", "dma", "mon", 635, "irq via mm_if → irq_seen", irq)
+    msg("m10", "cpu", "dma", 680, "lw STATUS, CYCLES, CYC_COMPUTE, INFO · sw STATUS (W1C)")
+    msg("m11", "cpu", "vif", 725, "sw saída da caixa · por último MB_END = job")
+    msg("m12", "drv", "vif", 770, "espera MB_END == job (timeout → uvm_fatal)")
+    msg("m13", "drv", "sqr", 805, "item_done", ST_RET)
+    msg("m14", "mon", "vif", 845, "espera MB_END == job (timeout → uvm_error) · lê C, saída, guarda")
+    msg("m15", "vif", "mon", 880, "C[M][N] · STATUS · CYCLES · INFO", ST_RET)
+    msg("m16", "mon", "sb", 920, "ap.write(obs)", tlm)
+    v("n_sb", "ref model: C = A×B int32 → ap.write(exp)<br>scoreboard: compara C[i][j]<br>"
+              "`uvm_error linha, coluna, esperado, obtido<br>cobertura: sample(obs)",
+      1010, 935, 295, 66, ST_NOTE)
+
+    msg("m17", "seq", "drv", 1040, "item EXIT", tlm)
+    msg("m18", "drv", "vif", 1075, "MB_DOORBELL = MB_EXIT")
+    msg("m19", "cpu", "vif", 1110, "MB_END = MB_EXIT · ebreak (HALT)")
+    v("n_end", "check_phase: 0 operações pendentes<br>report_phase: resumo · TEST PASS / TEST FAIL",
+      1010, 1095, 295, 45, ST_NOTE)
+    return d
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_OUT
     out.mkdir(parents=True, exist_ok=True)
     for build in (top_level, accel, dma_blocks, dma_ctrl_fsm, dma_load_fsm, dma_compute_fsm,
                   dma_store_fsm, axi_rd_wr_fsm, axi_xbar, axi_mem_ctrl_blocks, sequencia,
-                  uvm_arquitetura):
+                  uvm_arquitetura, uvm_sequencia):
         diagram = build()
         for ext, write in ((".drawio", diagram.write_drawio), (".svg", diagram.write_svg)):
             path = out / (diagram.diagram_id + ext)

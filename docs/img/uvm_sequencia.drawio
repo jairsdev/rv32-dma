@@ -1,0 +1,179 @@
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram id="uvm_sequencia" name="UVM - sequência de um job">
+    <mxGraphModel dx="1320" dy="1200" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="1200" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell vertex="1" parent="1" id="f_opt" value="opt [1º job]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#888888;dashed=1;fontSize=11;fontStyle=2;fontColor=#4A5555;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;">
+          <mxGeometry x="330" y="165" width="320" height="60" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="f_loop" value="loop [tiles]" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#888888;dashed=1;fontSize=11;fontStyle=2;fontColor=#4A5555;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;">
+          <mxGeometry x="815" y="490" width="150" height="85" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="f_end" value="fim do teste" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#888888;dashed=1;fontSize=11;fontStyle=2;fontColor=#4A5555;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;">
+          <mxGeometry x="15" y="1005" width="1290" height="175" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="ll_seq" value="" style="rounded=0;html=1;fillColor=#BBBBBB;strokeColor=none;">
+          <mxGeometry x="89" y="75" width="2" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="hd_seq" value="Teste /&lt;br&gt;Sequence" style="whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;rounded=1;fillColor=#0E8FB4;strokeColor=#0B6F8A;fontColor=#FFFFFF;">
+          <mxGeometry x="20" y="15" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="ll_sqr" value="" style="rounded=0;html=1;fillColor=#BBBBBB;strokeColor=none;">
+          <mxGeometry x="249" y="75" width="2" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="hd_sqr" value="Sequencer" style="whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;rounded=1;fillColor=#0E8FB4;strokeColor=#0B6F8A;fontColor=#FFFFFF;">
+          <mxGeometry x="180" y="15" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="ll_drv" value="" style="rounded=0;html=1;fillColor=#BBBBBB;strokeColor=none;">
+          <mxGeometry x="409" y="75" width="2" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="hd_drv" value="Driver" style="whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;rounded=1;fillColor=#0E8FB4;strokeColor=#0B6F8A;fontColor=#FFFFFF;">
+          <mxGeometry x="340" y="15" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="ll_vif" value="" style="rounded=0;html=1;fillColor=#BBBBBB;strokeColor=none;">
+          <mxGeometry x="569" y="75" width="2" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="hd_vif" value="mm_if / top_tb&lt;br&gt;(IMEM, DMEM)" style="whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;rounded=1;fillColor=#808285;strokeColor=#5A5C5E;fontColor=#FFFFFF;">
+          <mxGeometry x="500" y="15" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="ll_cpu" value="" style="rounded=0;html=1;fillColor=#BBBBBB;strokeColor=none;">
+          <mxGeometry x="729" y="75" width="2" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="hd_cpu" value="CPU +&lt;br&gt;firmware" style="whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;rounded=1;fillColor=#808285;strokeColor=#5A5C5E;fontColor=#FFFFFF;">
+          <mxGeometry x="660" y="15" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="ll_dma" value="" style="rounded=0;html=1;fillColor=#BBBBBB;strokeColor=none;">
+          <mxGeometry x="889" y="75" width="2" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="hd_dma" value="DMA +&lt;br&gt;Acelerador" style="whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;rounded=1;fillColor=#808285;strokeColor=#5A5C5E;fontColor=#FFFFFF;">
+          <mxGeometry x="820" y="15" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="ll_mon" value="" style="rounded=0;html=1;fillColor=#BBBBBB;strokeColor=none;">
+          <mxGeometry x="1049" y="75" width="2" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="hd_mon" value="Monitor" style="whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;rounded=1;fillColor=#1CC0DD;strokeColor=#119BB3;fontColor=#FFFFFF;">
+          <mxGeometry x="980" y="15" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="ll_sb" value="" style="rounded=0;html=1;fillColor=#BBBBBB;strokeColor=none;">
+          <mxGeometry x="1209" y="75" width="2" height="1100" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="hd_sb" value="Ref model ·&lt;br&gt;Scoreboard ·&lt;br&gt;Cobertura" style="whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;rounded=1;fillColor=#7ED321;strokeColor=#5FA316;fontColor=#1B2A05;">
+          <mxGeometry x="1140" y="15" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m1" value="start_item · randomize · finish_item" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;strokeColor=#1CC0DD;fontColor=#0E8FB4;strokeWidth=2;exitX=0.5000;exitY=0.0318;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0318;entryDx=0;entryDy=0;" source="ll_seq" target="ll_sqr">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m2" value="get_next_item (mm_job_item)" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;strokeColor=#1CC0DD;fontColor=#0E8FB4;strokeWidth=2;exitX=0.5000;exitY=0.0636;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.0636;entryDx=0;entryDy=0;" source="ll_sqr" target="ll_drv">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m3" value="rst_n = 0 · IMEM ← firmware.hex · DMEM = 0" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.1227;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.1227;entryDx=0;entryDy=0;" source="ll_drv" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m4" value="DMEM ← A, B e entrada da caixa (backdoor)" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.1682;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.1682;entryDx=0;entryDy=0;" source="ll_drv" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m5" value="MB_DOORBELL = job (por último) · 1º job: rst_n = 1" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.2045;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.2045;entryDx=0;entryDy=0;" source="ll_drv" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m6" value="lw MB_DOORBELL ≠ MB_END → sw MB_STATE = RUN" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.2455;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.2455;entryDx=0;entryDy=0;" source="ll_cpu" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m7" value="vê MB_STATE = RUN · lê dims, endereços, flags, A e B" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.2864;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.2864;entryDx=0;entryDy=0;" source="ll_mon" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m8" value="sw ADDR_A/B/C, DIM_M/N/K · CTRL = START | IRQ_EN" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.3318;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.3318;entryDx=0;entryDy=0;" source="ll_cpu" target="ll_dma">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="n_wait" value="wfi / polling / contend&lt;br&gt;(MB_FLAGS)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF8DC;strokeColor=#C9B458;fontColor=#1A1A1A;">
+          <mxGeometry x="655" y="460" width="150" height="36" as="geometry" />
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="n_tiles" value="carga A/B · cálculo · C&lt;br&gt;ver sequencia.svg" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF8DC;strokeColor=#C9B458;fontColor=#1A1A1A;">
+          <mxGeometry x="822" y="520" width="136" height="40" as="geometry" />
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m9" value="irq = DONE ∧ IRQ_EN" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;strokeColor=#D0021B;fontColor=#D0021B;dashed=1;exitX=0.5000;exitY=0.4818;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.4818;entryDx=0;entryDy=0;" source="ll_dma" target="ll_cpu">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m9b" value="irq via mm_if → irq_seen" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;strokeColor=#D0021B;fontColor=#D0021B;dashed=1;exitX=0.5000;exitY=0.5091;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.5091;entryDx=0;entryDy=0;" source="ll_dma" target="ll_mon">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m10" value="lw STATUS, CYCLES, CYC_COMPUTE, INFO · sw STATUS (W1C)" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.5500;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.5500;entryDx=0;entryDy=0;" source="ll_cpu" target="ll_dma">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m11" value="sw saída da caixa · por último MB_END = job" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.5909;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.5909;entryDx=0;entryDy=0;" source="ll_cpu" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m12" value="espera MB_END == job (timeout → uvm_fatal)" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.6318;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.6318;entryDx=0;entryDy=0;" source="ll_drv" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m13" value="item_done" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;dashed=1;endArrow=open;endFill=0;exitX=0.5000;exitY=0.6636;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.6636;entryDx=0;entryDy=0;" source="ll_drv" target="ll_sqr">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m14" value="espera MB_END == job (timeout → uvm_error) · lê C, saída, guarda" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.7000;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.7000;entryDx=0;entryDy=0;" source="ll_mon" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m15" value="C[M][N] · STATUS · CYCLES · INFO" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;dashed=1;endArrow=open;endFill=0;exitX=0.5000;exitY=0.7318;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.7318;entryDx=0;entryDy=0;" source="ll_vif" target="ll_mon">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m16" value="ap.write(obs)" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;strokeColor=#1CC0DD;fontColor=#0E8FB4;strokeWidth=2;exitX=0.5000;exitY=0.7682;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.7682;entryDx=0;entryDy=0;" source="ll_mon" target="ll_sb">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="n_sb" value="ref model: C = A×B int32 → ap.write(exp)&lt;br&gt;scoreboard: compara C[i][j]&lt;br&gt;`uvm_error linha, coluna, esperado, obtido&lt;br&gt;cobertura: sample(obs)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF8DC;strokeColor=#C9B458;fontColor=#1A1A1A;">
+          <mxGeometry x="1010" y="935" width="295" height="66" as="geometry" />
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m17" value="item EXIT" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;strokeColor=#1CC0DD;fontColor=#0E8FB4;strokeWidth=2;exitX=0.5000;exitY=0.8773;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.8773;entryDx=0;entryDy=0;" source="ll_seq" target="ll_drv">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m18" value="MB_DOORBELL = MB_EXIT" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.9091;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.9091;entryDx=0;entryDy=0;" source="ll_drv" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell edge="1" parent="1" id="m19" value="MB_END = MB_EXIT · ebreak (HALT)" style="edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;exitX=0.5000;exitY=0.9409;exitDx=0;exitDy=0;entryX=0.5000;entryY=0.9409;entryDx=0;entryDy=0;" source="ll_cpu" target="ll_vif">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell vertex="1" parent="1" id="n_end" value="check_phase: 0 operações pendentes&lt;br&gt;report_phase: resumo · TEST PASS / TEST FAIL" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF8DC;strokeColor=#C9B458;fontColor=#1A1A1A;">
+          <mxGeometry x="1010" y="1095" width="295" height="45" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

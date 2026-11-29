@@ -1,0 +1,222 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif" width="1325" height="1200" viewBox="0 0 1325 1200">
+  <defs>
+    <marker id="m_fill_1CC0DD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1CC0DD" />
+    </marker>
+    <marker id="m_fill_333333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333333" />
+    </marker>
+    <marker id="m_fill_D0021B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#D0021B" />
+    </marker>
+    <marker id="m_open_333333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10" fill="none" stroke="#333333" stroke-width="1.5" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" fill="#FFFFFF" width="1325" height="1200" />
+  <rect x="330" y="165" width="320" height="60" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="6,4" />
+  <text x="338.0" y="179.7" text-anchor="start" fill="#4A5555" font-style="italic">
+    <tspan font-size="11" font-weight="normal">opt [1º job]</tspan>
+  </text>
+  <rect x="815" y="490" width="150" height="85" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="6,4" />
+  <text x="823.0" y="504.7" text-anchor="start" fill="#4A5555" font-style="italic">
+    <tspan font-size="11" font-weight="normal">loop [tiles]</tspan>
+  </text>
+  <rect x="15" y="1005" width="1290" height="175" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="6,4" />
+  <text x="23.0" y="1019.7" text-anchor="start" fill="#4A5555" font-style="italic">
+    <tspan font-size="11" font-weight="normal">fim do teste</tspan>
+  </text>
+  <rect x="89" y="75" width="2" height="1100" fill="#BBBBBB" stroke="none" stroke-width="1" />
+  <rect x="20" y="15" width="140" height="60" fill="#0E8FB4" stroke="#0B6F8A" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="90.0" y="41.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">Teste /</tspan>
+  </text>
+  <text x="90.0" y="56.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">Sequence</tspan>
+  </text>
+  <rect x="249" y="75" width="2" height="1100" fill="#BBBBBB" stroke="none" stroke-width="1" />
+  <rect x="180" y="15" width="140" height="60" fill="#0E8FB4" stroke="#0B6F8A" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="250.0" y="49.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">Sequencer</tspan>
+  </text>
+  <rect x="409" y="75" width="2" height="1100" fill="#BBBBBB" stroke="none" stroke-width="1" />
+  <rect x="340" y="15" width="140" height="60" fill="#0E8FB4" stroke="#0B6F8A" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="410.0" y="49.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">Driver</tspan>
+  </text>
+  <rect x="569" y="75" width="2" height="1100" fill="#BBBBBB" stroke="none" stroke-width="1" />
+  <rect x="500" y="15" width="140" height="60" fill="#808285" stroke="#5A5C5E" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="570.0" y="41.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">mm_if / top_tb</tspan>
+  </text>
+  <text x="570.0" y="56.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">(IMEM, DMEM)</tspan>
+  </text>
+  <rect x="729" y="75" width="2" height="1100" fill="#BBBBBB" stroke="none" stroke-width="1" />
+  <rect x="660" y="15" width="140" height="60" fill="#808285" stroke="#5A5C5E" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="730.0" y="41.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">CPU +</tspan>
+  </text>
+  <text x="730.0" y="56.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">firmware</tspan>
+  </text>
+  <rect x="889" y="75" width="2" height="1100" fill="#BBBBBB" stroke="none" stroke-width="1" />
+  <rect x="820" y="15" width="140" height="60" fill="#808285" stroke="#5A5C5E" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="890.0" y="41.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">DMA +</tspan>
+  </text>
+  <text x="890.0" y="56.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">Acelerador</tspan>
+  </text>
+  <rect x="1049" y="75" width="2" height="1100" fill="#BBBBBB" stroke="none" stroke-width="1" />
+  <rect x="980" y="15" width="140" height="60" fill="#1CC0DD" stroke="#119BB3" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="1050.0" y="49.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">Monitor</tspan>
+  </text>
+  <rect x="1209" y="75" width="2" height="1100" fill="#BBBBBB" stroke="none" stroke-width="1" />
+  <rect x="1140" y="15" width="140" height="60" fill="#7ED321" stroke="#5FA316" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="1210.0" y="34.2" text-anchor="middle" fill="#1B2A05">
+    <tspan font-size="12" font-weight="bold">Ref model ·</tspan>
+  </text>
+  <text x="1210.0" y="49.2" text-anchor="middle" fill="#1B2A05">
+    <tspan font-size="12" font-weight="bold">Scoreboard ·</tspan>
+  </text>
+  <text x="1210.0" y="64.2" text-anchor="middle" fill="#1B2A05">
+    <tspan font-size="12" font-weight="bold">Cobertura</tspan>
+  </text>
+  <polyline points="90,110 250,110" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <polyline points="250,145 410,145" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <polyline points="410,210 570,210" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="410,260 570,260" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="410,300 570,300" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="730,345 570,345" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="1050,390 570,390" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="730,440 890,440" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <rect x="655" y="460" width="150" height="36" fill="#FFF8DC" stroke="#C9B458" stroke-width="1" />
+  <text x="730.0" y="475.0" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">wfi / polling / contend</tspan>
+  </text>
+  <text x="730.0" y="488.7" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">(MB_FLAGS)</tspan>
+  </text>
+  <rect x="822" y="520" width="136" height="40" fill="#FFF8DC" stroke="#C9B458" stroke-width="1" />
+  <text x="890.0" y="537.0" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">carga A/B · cálculo · C</tspan>
+  </text>
+  <text x="890.0" y="550.7" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">ver sequencia.svg</tspan>
+  </text>
+  <polyline points="890,605 730,605" fill="none" stroke="#D0021B" stroke-width="1" stroke-dasharray="6,4" marker-end="url(#m_fill_D0021B)" />
+  <polyline points="890,635 1050,635" fill="none" stroke="#D0021B" stroke-width="1" stroke-dasharray="6,4" marker-end="url(#m_fill_D0021B)" />
+  <polyline points="730,680 890,680" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="730,725 570,725" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="410,770 570,770" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="410,805 250,805" fill="none" stroke="#333333" stroke-width="1" stroke-dasharray="6,4" marker-end="url(#m_open_333333)" />
+  <polyline points="1050,845 570,845" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="570,880 1050,880" fill="none" stroke="#333333" stroke-width="1" stroke-dasharray="6,4" marker-end="url(#m_open_333333)" />
+  <polyline points="1050,920 1210,920" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <rect x="1010" y="935" width="295" height="66" fill="#FFF8DC" stroke="#C9B458" stroke-width="1" />
+  <text x="1157.5" y="951.2" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">ref model: C = A×B int32 → ap.write(exp)</tspan>
+  </text>
+  <text x="1157.5" y="965.0" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">scoreboard: compara C[i][j]</tspan>
+  </text>
+  <text x="1157.5" y="978.7" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">`uvm_error linha, coluna, esperado, obtido</tspan>
+  </text>
+  <text x="1157.5" y="992.5" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">cobertura: sample(obs)</tspan>
+  </text>
+  <polyline points="90,1040 410,1040" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <polyline points="410,1075 570,1075" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <polyline points="730,1110 570,1110" fill="none" stroke="#333333" stroke-width="1" marker-end="url(#m_fill_333333)" />
+  <rect x="1010" y="1095" width="295" height="45" fill="#FFF8DC" stroke="#C9B458" stroke-width="1" />
+  <text x="1157.5" y="1114.5" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">check_phase: 0 operações pendentes</tspan>
+  </text>
+  <text x="1157.5" y="1128.2" text-anchor="middle" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">report_phase: resumo · TEST PASS / TEST FAIL</tspan>
+  </text>
+  <rect x="65.2" y="92.8" width="209.6" height="14.5" fill="#FFFFFF" />
+  <text x="170.0" y="103.5" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">start_item · randomize · finish_item</tspan>
+  </text>
+  <rect x="250.4" y="127.8" width="159.2" height="14.5" fill="#FFFFFF" />
+  <text x="330.0" y="138.5" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">get_next_item (mm_job_item)</tspan>
+  </text>
+  <rect x="368.4" y="192.8" width="243.2" height="14.5" fill="#FFFFFF" />
+  <text x="490.0" y="203.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">rst_n = 0 · IMEM ← firmware.hex · DMEM = 0</tspan>
+  </text>
+  <rect x="371.2" y="242.8" width="237.6" height="14.5" fill="#FFFFFF" />
+  <text x="490.0" y="253.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">DMEM ← A, B e entrada da caixa (backdoor)</tspan>
+  </text>
+  <rect x="346.0" y="282.8" width="288.0" height="14.5" fill="#FFFFFF" />
+  <text x="490.0" y="293.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">MB_DOORBELL = job (por último) · 1º job: rst_n = 1</tspan>
+  </text>
+  <rect x="525.6" y="327.8" width="248.8" height="14.5" fill="#FFFFFF" />
+  <text x="650.0" y="338.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">lw MB_DOORBELL ≠ MB_END → sw MB_STATE = RUN</tspan>
+  </text>
+  <rect x="660.4" y="372.8" width="299.2" height="14.5" fill="#FFFFFF" />
+  <text x="810.0" y="383.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">vê MB_STATE = RUN · lê dims, endereços, flags, A e B</tspan>
+  </text>
+  <rect x="671.6" y="422.8" width="276.8" height="14.5" fill="#FFFFFF" />
+  <text x="810.0" y="433.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">sw ADDR_A/B/C, DIM_M/N/K · CTRL = START | IRQ_EN</tspan>
+  </text>
+  <rect x="752.8" y="587.8" width="114.4" height="14.5" fill="#FFFFFF" />
+  <text x="810.0" y="598.5" text-anchor="middle" fill="#D0021B">
+    <tspan font-size="10" font-weight="normal">irq = DONE ∧ IRQ_EN</tspan>
+  </text>
+  <rect x="898.8" y="617.8" width="142.4" height="14.5" fill="#FFFFFF" />
+  <text x="970.0" y="628.5" text-anchor="middle" fill="#D0021B">
+    <tspan font-size="10" font-weight="normal">irq via mm_if → irq_seen</tspan>
+  </text>
+  <rect x="654.8" y="662.8" width="310.4" height="14.5" fill="#FFFFFF" />
+  <text x="810.0" y="673.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">lw STATUS, CYCLES, CYC_COMPUTE, INFO · sw STATUS (W1C)</tspan>
+  </text>
+  <rect x="525.6" y="707.8" width="248.8" height="14.5" fill="#FFFFFF" />
+  <text x="650.0" y="718.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">sw saída da caixa · por último MB_END = job</tspan>
+  </text>
+  <rect x="368.4" y="752.8" width="243.2" height="14.5" fill="#FFFFFF" />
+  <text x="490.0" y="763.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">espera MB_END == job (timeout → uvm_fatal)</tspan>
+  </text>
+  <rect x="300.8" y="787.8" width="58.4" height="14.5" fill="#FFFFFF" />
+  <text x="330.0" y="798.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">item_done</tspan>
+  </text>
+  <rect x="626.8" y="827.8" width="366.4" height="14.5" fill="#FFFFFF" />
+  <text x="810.0" y="838.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">espera MB_END == job (timeout → uvm_error) · lê C, saída, guarda</tspan>
+  </text>
+  <rect x="716.4" y="862.8" width="187.2" height="14.5" fill="#FFFFFF" />
+  <text x="810.0" y="873.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">C[M][N] · STATUS · CYCLES · INFO</tspan>
+  </text>
+  <rect x="1089.6" y="902.8" width="80.8" height="14.5" fill="#FFFFFF" />
+  <text x="1130.0" y="913.5" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">ap.write(obs)</tspan>
+  </text>
+  <rect x="220.8" y="1022.8" width="58.4" height="14.5" fill="#FFFFFF" />
+  <text x="250.0" y="1033.5" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">item EXIT</tspan>
+  </text>
+  <rect x="427.2" y="1057.8" width="125.6" height="14.5" fill="#FFFFFF" />
+  <text x="490.0" y="1068.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">MB_DOORBELL = MB_EXIT</tspan>
+  </text>
+  <rect x="556.4" y="1092.8" width="187.2" height="14.5" fill="#FFFFFF" />
+  <text x="650.0" y="1103.5" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">MB_END = MB_EXIT · ebreak (HALT)</tspan>
+  </text>
+</svg>
