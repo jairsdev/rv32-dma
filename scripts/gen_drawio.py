@@ -16,13 +16,15 @@ Diagramas:
   axi_xbar         - crossbar AXI4 2x2 (MAS 12.1)
   axi_mem_ctrl_blocks - blocos do controlador da DMEM: frontend do interface_amba + SRAM on-chip (MAS 12.2)
   sequencia  - sequencia de uma operacao completa: configuracao, wfi, tiles, irq, W1C
+  uvm_arquitetura - ambiente UVM do top-level, no formato da figura de referencia do SD242 §5
 """
 import sys
 from pathlib import Path
 
 from diagram_lib import (Diagram, ST_ADAPTER, ST_AXI, ST_BOX, ST_DATA, ST_FRAME, ST_GRAY, ST_IRQ,
                          ST_LIFELINE, ST_MASTER, ST_MSG, ST_NATIVE, ST_NOTE, ST_REGION, ST_RET,
-                         ST_SIDEBAND, ST_STATE, ST_STATE_END, ST_STATE_ERR, ST_SWITCH, ST_TEXT, ST_TRANS)
+                         ST_SIDEBAND, ST_STATE, ST_STATE_END, ST_STATE_ERR, ST_SWITCH, ST_TEXT, ST_TLM,
+                         ST_TRANS)
 
 DEFAULT_OUT = Path(__file__).resolve().parent.parent / "docs" / "img"
 
@@ -492,11 +494,91 @@ def sequencia():
     return d
 
 
+def uvm_arquitetura():
+    """Ambiente UVM do top-level; mesma disposicao da figura do SD242 §5 (env em cima, top_tb embaixo)."""
+    d = Diagram("uvm_arquitetura", "UVM - arquitetura", 1100, 900)
+    v, e = d.vertex, d.edge
+    sub = ST_REGION + "fillColor=#D5E3E6;"
+    one_way = ST_DATA + "strokeWidth=2;"
+
+    # teste e env
+    v("test", "uvm_test_top: mm_base_test e derivados (+UVM_TESTNAME) · config_db · factory (type_id::create)",
+      10, 10, 1080, 365, ST_FRAME)
+    v("env", "env (classes UVM) · mm_env", 30, 40, 1040, 320, ST_REGION)
+    v("agent", "agente · mm_agent (is_active = UVM_ACTIVE · mm_agent_cfg: vif, ARRAY_SIZE, timeout)",
+      50, 95, 560, 245, sub)
+
+    v("seqs", "sequences iniciadas pelo teste (mm_*_seq)", 190, 60, 300, 20, ST_TEXT + "fontSize=11;")
+    v("sqr", f"mm_sequencer<br>{SMALL}uvm_sequencer #(mm_job_item)</span>", 70, 130, 220, 55, ST_MASTER)
+    v("drv", f"mm_driver<br>{SMALL}get_next_item / item_done</span>", 70, 265, 220, 55, ST_MASTER)
+    v("mon", f"mm_monitor<br>{SMALL}passivo · ap #(mm_obs_item)</span>", 370, 265, 220, 55, ST_ADAPTER)
+    e("e_seqs", "env", "sqr", (180, 60), (180, 130), "", one_way)
+    e("e_sqr", "sqr", "drv", (180, 185), (180, 265),
+      "seq_item_port<br>transações de estímulo (mm_job_item)", ST_TLM)
+
+    v("ref", f"mm_ref_model<br>{SMALL}C = A × B · int32 com wrap</span>", 650, 110, 200, 60, ST_ADAPTER)
+    v("cov", f"mm_coverage<br>{SMALL}uvm_subscriber · covergroups</span>", 650, 260, 200, 55, ST_ADAPTER)
+    v("sb", f"mm_scoreboard<br>{SMALL}compara C[i][j]<br>2 × uvm_tlm_analysis_fifo<br>check_phase · resumo</span>",
+      880, 185, 170, 85, ST_SWITCH)
+    e("e_ref", "mon", "ref", (590, 292), (650, 140), "", ST_TLM, via=[(630, 292), (630, 140)])
+    e("e_cov", "mon", "cov", (590, 292), (650, 287), "", ST_TLM, via=[(630, 292), (630, 287)])
+    e("e_sb", "mon", "sb", (590, 292), (880, 225), "analysis port<br>transações observadas (mm_obs_item)",
+      ST_TLM, via=[(630, 292), (630, 225)], offset=(55, -16))
+    e("e_exp", "ref", "sb", (850, 140), (965, 185), "C esperada (ap)", ST_TLM, via=[(965, 140)],
+      offset=(-30, -12))
+
+    # ligacoes agente <-> top_tb (so pelo virtual interface)
+    v("tb", "top_tb (módulos)", 30, 430, 1040, 330, ST_REGION)
+    v("if", f"interface · mm_if (virtual interface)<br>{SMALL}clk, rst_n, irq · tarefas mem_write / mem_read "
+            "(backdoor IMEM e DMEM) · wait_clks</span>", 70, 470, 520, 55, ST_GRAY)
+    e("e_drv", "drv", "if", (180, 320), (180, 470),
+      "reset · IMEM ← firmware.hex<br>DMEM ← A, B, caixa · MB_DOORBELL", one_way)
+    e("e_mon", "if", "mon", (480, 470), (480, 320), "término: irq / MB_END == job<br>resultado: caixa, A, B, C",
+      one_way)
+
+    # top_tb e DUT
+    v("tb_box", "top_tb.sv: gera clk · instancia o DUT e o mm_if<br>"
+                "uvm_config_db #(virtual mm_if)::set · run_test()", 700, 470, 350, 55, ST_BOX)
+    v("dut", "DUT: top-level do grupo · top.v (ARRAY_SIZE = T, PINGPONG)", 50, 580, 1000, 160, sub)
+    v("cpu", f"CPU RV32I<br>{SMALL}multiciclo · wfi<br>configura o DMA</span>", 70, 625, 176, 75, ST_MASTER)
+    v("imem", f"memória: firmware<br>{SMALL}IMEM 64 KiB<br>firmware.hex</span>", 264, 625, 176, 75, ST_GRAY)
+    v("dmem", f"memória: dados<br>{SMALL}DMEM 64 KiB · axi_mem_ctrl<br>caixa · A · B · C</span>",
+      458, 625, 176, 75, ST_GRAY)
+    v("dma", f"DMA<br>{SMALL}+ axi_xbar · cpu_axi_adapter<br>regs CTRL / STATUS</span>", 652, 625, 176, 75, ST_GRAY)
+    v("acc", f"systolic array<br>{SMALL}T × T PEs · PINGPONG</span>", 846, 625, 176, 75, ST_MASTER)
+    e("e_if_dut", "if", "dut", (330, 525), (330, 580), "clk, rst_n, irq e acesso às memórias (backdoor)", ST_AXI,
+      offset=(140, 0))
+    e("e_irq", "dma", "if", (670, 625), (590, 497), "irq", ST_IRQ, via=[(670, 497)])
+
+    # legenda
+    v("leg_box", "", 30, 775, 1040, 75, "rounded=0;html=1;fillColor=#FFFFFF;strokeColor=#BBBBBB;")
+    v("leg_title", "Legenda", 40, 780, 100, 20, ST_TEXT + "fontStyle=1;fontSize=12;")
+    legend = [("leg_1", ST_MASTER, "componente ativo · CPU / malha"),
+              ("leg_2", ST_ADAPTER, "componente passivo de análise"),
+              ("leg_3", ST_SWITCH, "checagem (scoreboard)"),
+              ("leg_4", ST_GRAY, "interface · DUT (memórias, DMA)")]
+    for i, (lid, st, txt) in enumerate(legend):
+        x, y = 45 + (i % 2) * 260, 805 + (i // 2) * 22
+        v(lid, "", x, y, 28, 16, st)
+        v(lid + "_t", txt, x + 36, y - 2, 215, 20, ST_TEXT + "fontSize=11;")
+    notes = ["ciano = conexão TLM exigida (connect_phase)",
+             "preto = acesso ao DUT só pelo virtual interface",
+             "tracejado vermelho = interrupção (irq)",
+             "referências hierárquicas só em top_tb e mm_if"]
+    for i, txt in enumerate(notes):
+        v(f"leg_l{i}", txt, 555 + (i % 2) * 262, 803 + (i // 2) * 22, 245, 20, ST_TEXT + "fontSize=11;")
+
+    v("title", "<b>Ambiente UVM do top-level — arquitetura</b> (SD242 §5 · alternativa A, backdoor)",
+      20, 860, 900, 30, ST_TEXT + "fontSize=16;")
+    return d
+
+
 if __name__ == "__main__":
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_OUT
     out.mkdir(parents=True, exist_ok=True)
     for build in (top_level, accel, dma_blocks, dma_ctrl_fsm, dma_load_fsm, dma_compute_fsm,
-                  dma_store_fsm, axi_rd_wr_fsm, axi_xbar, axi_mem_ctrl_blocks, sequencia):
+                  dma_store_fsm, axi_rd_wr_fsm, axi_xbar, axi_mem_ctrl_blocks, sequencia,
+                  uvm_arquitetura):
         diagram = build()
         for ext, write in ((".drawio", diagram.write_drawio), (".svg", diagram.write_svg)):
             path = out / (diagram.diagram_id + ext)

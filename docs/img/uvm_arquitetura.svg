@@ -1,0 +1,233 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="Helvetica, Arial, sans-serif" width="1110" height="910" viewBox="0 0 1110 910">
+  <defs>
+    <marker id="m_fill_333333" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333333" />
+    </marker>
+    <marker id="m_fill_1CC0DD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1CC0DD" />
+    </marker>
+    <marker id="m_fill_D0021B" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#D0021B" />
+    </marker>
+  </defs>
+  <rect x="0" y="0" fill="#FFFFFF" width="1110" height="910" />
+  <rect x="10" y="10" width="1080" height="365" fill="none" stroke="#888888" stroke-width="1" stroke-dasharray="6,4" />
+  <text x="18.0" y="24.7" text-anchor="start" fill="#4A5555" font-style="italic">
+    <tspan font-size="11" font-weight="normal">uvm_test_top: mm_base_test e derivados (+UVM_TESTNAME) · config_db · factory (type_id::create)</tspan>
+  </text>
+  <rect x="30" y="40" width="1040" height="320" fill="#E6ECEC" stroke="none" stroke-width="1" />
+  <text x="38.0" y="54.7" text-anchor="start" fill="#4A5555" font-style="italic">
+    <tspan font-size="11" font-weight="normal">env (classes UVM) · mm_env</tspan>
+  </text>
+  <rect x="50" y="95" width="560" height="245" fill="#D5E3E6" stroke="none" stroke-width="1" />
+  <text x="58.0" y="109.7" text-anchor="start" fill="#4A5555" font-style="italic">
+    <tspan font-size="11" font-weight="normal">agente · mm_agent (is_active = UVM_ACTIVE · mm_agent_cfg: vif, ARRAY_SIZE, timeout)</tspan>
+  </text>
+  <text x="194.0" y="73.8" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">sequences iniciadas pelo teste (mm_*_seq)</tspan>
+  </text>
+  <rect x="70" y="130" width="220" height="55" fill="#0E8FB4" stroke="#0B6F8A" stroke-width="1" rx="8.2" ry="8.2" />
+  <text x="180.0" y="154.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">mm_sequencer</tspan>
+  </text>
+  <text x="180.0" y="169.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">uvm_sequencer #(mm_job_item)</tspan>
+  </text>
+  <rect x="70" y="265" width="220" height="55" fill="#0E8FB4" stroke="#0B6F8A" stroke-width="1" rx="8.2" ry="8.2" />
+  <text x="180.0" y="289.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">mm_driver</tspan>
+  </text>
+  <text x="180.0" y="304.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">get_next_item / item_done</tspan>
+  </text>
+  <rect x="370" y="265" width="220" height="55" fill="#1CC0DD" stroke="#119BB3" stroke-width="1" rx="8.2" ry="8.2" />
+  <text x="480.0" y="289.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">mm_monitor</tspan>
+  </text>
+  <text x="480.0" y="304.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">passivo · ap #(mm_obs_item)</tspan>
+  </text>
+  <polyline points="180,60 180,130" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m_fill_333333)" />
+  <polyline points="180,185 180,265" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <rect x="650" y="110" width="200" height="60" fill="#1CC0DD" stroke="#119BB3" stroke-width="1" rx="9.0" ry="9.0" />
+  <text x="750.0" y="136.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">mm_ref_model</tspan>
+  </text>
+  <text x="750.0" y="151.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">C = A × B · int32 com wrap</tspan>
+  </text>
+  <rect x="650" y="260" width="200" height="55" fill="#1CC0DD" stroke="#119BB3" stroke-width="1" rx="8.2" ry="8.2" />
+  <text x="750.0" y="284.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">mm_coverage</tspan>
+  </text>
+  <text x="750.0" y="299.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">uvm_subscriber · covergroups</tspan>
+  </text>
+  <rect x="880" y="185" width="170" height="85" fill="#7ED321" stroke="#5FA316" stroke-width="1" rx="10.0" ry="10.0" />
+  <text x="965.0" y="209.2" text-anchor="middle" fill="#1B2A05">
+    <tspan font-size="12" font-weight="bold">mm_scoreboard</tspan>
+  </text>
+  <text x="965.0" y="224.2" text-anchor="middle" fill="#1B2A05">
+    <tspan font-size="11" font-weight="normal">compara C[i][j]</tspan>
+  </text>
+  <text x="965.0" y="239.2" text-anchor="middle" fill="#1B2A05">
+    <tspan font-size="11" font-weight="normal">2 × uvm_tlm_analysis_fifo</tspan>
+  </text>
+  <text x="965.0" y="254.2" text-anchor="middle" fill="#1B2A05">
+    <tspan font-size="11" font-weight="normal">check_phase · resumo</tspan>
+  </text>
+  <polyline points="590,292 630,292 630,140 650,140" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <polyline points="590,292 630,292 630,287 650,287" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <polyline points="590,292 630,292 630,225 880,225" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <polyline points="850,140 965,140 965,185" fill="none" stroke="#1CC0DD" stroke-width="2" marker-end="url(#m_fill_1CC0DD)" />
+  <rect x="30" y="430" width="1040" height="330" fill="#E6ECEC" stroke="none" stroke-width="1" />
+  <text x="38.0" y="444.7" text-anchor="start" fill="#4A5555" font-style="italic">
+    <tspan font-size="11" font-weight="normal">top_tb (módulos)</tspan>
+  </text>
+  <rect x="70" y="470" width="520" height="55" fill="#808285" stroke="#5A5C5E" stroke-width="1" rx="8.2" ry="8.2" />
+  <text x="330.0" y="494.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">interface · mm_if (virtual interface)</tspan>
+  </text>
+  <text x="330.0" y="509.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">clk, rst_n, irq · tarefas mem_write / mem_read (backdoor IMEM e DMEM) · wait_clks</tspan>
+  </text>
+  <polyline points="180,320 180,470" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m_fill_333333)" />
+  <polyline points="480,470 480,320" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m_fill_333333)" />
+  <rect x="700" y="470" width="350" height="55" fill="#FFFFFF" stroke="#0B6F8A" stroke-width="1" rx="8.2" ry="8.2" />
+  <text x="708.0" y="494.5" text-anchor="start" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">top_tb.sv: gera clk · instancia o DUT e o mm_if</tspan>
+  </text>
+  <text x="708.0" y="508.2" text-anchor="start" fill="#1A1A1A">
+    <tspan font-size="11" font-weight="normal">uvm_config_db #(virtual mm_if)::set · run_test()</tspan>
+  </text>
+  <rect x="50" y="580" width="1000" height="160" fill="#D5E3E6" stroke="none" stroke-width="1" />
+  <text x="58.0" y="594.7" text-anchor="start" fill="#4A5555" font-style="italic">
+    <tspan font-size="11" font-weight="normal">DUT: top-level do grupo · top.v (ARRAY_SIZE = T, PINGPONG)</tspan>
+  </text>
+  <rect x="70" y="625" width="176" height="75" fill="#0E8FB4" stroke="#0B6F8A" stroke-width="1" rx="10.0" ry="10.0" />
+  <text x="158.0" y="651.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">CPU RV32I</tspan>
+  </text>
+  <text x="158.0" y="666.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">multiciclo · wfi</tspan>
+  </text>
+  <text x="158.0" y="681.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">configura o DMA</tspan>
+  </text>
+  <rect x="264" y="625" width="176" height="75" fill="#808285" stroke="#5A5C5E" stroke-width="1" rx="10.0" ry="10.0" />
+  <text x="352.0" y="651.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">memória: firmware</tspan>
+  </text>
+  <text x="352.0" y="666.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">IMEM 64 KiB</tspan>
+  </text>
+  <text x="352.0" y="681.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">firmware.hex</tspan>
+  </text>
+  <rect x="458" y="625" width="176" height="75" fill="#808285" stroke="#5A5C5E" stroke-width="1" rx="10.0" ry="10.0" />
+  <text x="546.0" y="651.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">memória: dados</tspan>
+  </text>
+  <text x="546.0" y="666.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">DMEM 64 KiB · axi_mem_ctrl</tspan>
+  </text>
+  <text x="546.0" y="681.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">caixa · A · B · C</tspan>
+  </text>
+  <rect x="652" y="625" width="176" height="75" fill="#808285" stroke="#5A5C5E" stroke-width="1" rx="10.0" ry="10.0" />
+  <text x="740.0" y="651.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">DMA</tspan>
+  </text>
+  <text x="740.0" y="666.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">+ axi_xbar · cpu_axi_adapter</tspan>
+  </text>
+  <text x="740.0" y="681.7" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">regs CTRL / STATUS</tspan>
+  </text>
+  <rect x="846" y="625" width="176" height="75" fill="#0E8FB4" stroke="#0B6F8A" stroke-width="1" rx="10.0" ry="10.0" />
+  <text x="934.0" y="659.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="12" font-weight="bold">systolic array</tspan>
+  </text>
+  <text x="934.0" y="674.2" text-anchor="middle" fill="#FFFFFF">
+    <tspan font-size="11" font-weight="normal">T × T PEs · PINGPONG</tspan>
+  </text>
+  <polyline points="330,525 330,580" fill="none" stroke="#333333" stroke-width="2" marker-end="url(#m_fill_333333)" marker-start="url(#m_fill_333333)" />
+  <polyline points="670,625 670,497 590,497" fill="none" stroke="#D0021B" stroke-width="2" stroke-dasharray="6,4" marker-end="url(#m_fill_D0021B)" />
+  <rect x="30" y="775" width="1040" height="75" fill="#FFFFFF" stroke="#BBBBBB" stroke-width="1" />
+  <text x="44.0" y="794.2" text-anchor="start" fill="#000000">
+    <tspan font-size="12" font-weight="bold">Legenda</tspan>
+  </text>
+  <rect x="45" y="805" width="28" height="16" fill="#0E8FB4" stroke="#0B6F8A" stroke-width="1" rx="2.4" ry="2.4" />
+  <text x="85.0" y="816.9" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">componente ativo · CPU / malha</tspan>
+  </text>
+  <rect x="305" y="805" width="28" height="16" fill="#1CC0DD" stroke="#119BB3" stroke-width="1" rx="2.4" ry="2.4" />
+  <text x="345.0" y="816.9" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">componente passivo de análise</tspan>
+  </text>
+  <rect x="45" y="827" width="28" height="16" fill="#7ED321" stroke="#5FA316" stroke-width="1" rx="2.4" ry="2.4" />
+  <text x="85.0" y="838.9" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">checagem (scoreboard)</tspan>
+  </text>
+  <rect x="305" y="827" width="28" height="16" fill="#808285" stroke="#5A5C5E" stroke-width="1" rx="2.4" ry="2.4" />
+  <text x="345.0" y="838.9" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">interface · DUT (memórias, DMA)</tspan>
+  </text>
+  <text x="559.0" y="816.9" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">ciano = conexão TLM exigida (connect_phase)</tspan>
+  </text>
+  <text x="821.0" y="816.9" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">preto = acesso ao DUT só pelo virtual interface</tspan>
+  </text>
+  <text x="559.0" y="838.9" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">tracejado vermelho = interrupção (irq)</tspan>
+  </text>
+  <text x="821.0" y="838.9" text-anchor="start" fill="#000000">
+    <tspan font-size="11" font-weight="normal">referências hierárquicas só em top_tb e mm_if</tspan>
+  </text>
+  <text x="24.0" y="880.6" text-anchor="start" fill="#000000">
+    <tspan font-size="16" font-weight="bold">Ambiente UVM do top-level — arquitetura</tspan>
+    <tspan font-size="16" font-weight="normal"> (SD242 §5 · alternativa A, backdoor)</tspan>
+  </text>
+  <rect x="75.2" y="211.5" width="209.6" height="27.0" fill="#FFFFFF" />
+  <text x="180.0" y="222.2" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">seq_item_port</tspan>
+  </text>
+  <text x="180.0" y="234.8" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">transações de estímulo (mm_job_item)</tspan>
+  </text>
+  <rect x="654.5" y="195.5" width="204.0" height="27.0" fill="#FFFFFF" />
+  <text x="756.5" y="206.2" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">analysis port</tspan>
+  </text>
+  <text x="756.5" y="218.8" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">transações observadas (mm_obs_item)</tspan>
+  </text>
+  <rect x="854.0" y="120.8" width="92.0" height="14.5" fill="#FFFFFF" />
+  <text x="900.0" y="131.5" text-anchor="middle" fill="#0E8FB4">
+    <tspan font-size="10" font-weight="normal">C esperada (ap)</tspan>
+  </text>
+  <rect x="86.4" y="381.5" width="187.2" height="27.0" fill="#FFFFFF" />
+  <text x="180.0" y="392.2" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">reset · IMEM ← firmware.hex</tspan>
+  </text>
+  <text x="180.0" y="404.8" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">DMEM ← A, B, caixa · MB_DOORBELL</tspan>
+  </text>
+  <rect x="397.6" y="381.5" width="164.8" height="27.0" fill="#FFFFFF" />
+  <text x="480.0" y="392.2" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">término: irq / MB_END == job</tspan>
+  </text>
+  <text x="480.0" y="404.8" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">resultado: caixa, A, B, C</tspan>
+  </text>
+  <rect x="334.4" y="545.2" width="271.2" height="14.5" fill="#FFFFFF" />
+  <text x="470.0" y="556.0" text-anchor="middle" fill="#000000">
+    <tspan font-size="10" font-weight="normal">clk, rst_n, irq e acesso às memórias (backdoor)</tspan>
+  </text>
+  <rect x="657.6" y="513.8" width="24.8" height="14.5" fill="#FFFFFF" />
+  <text x="670.0" y="524.5" text-anchor="middle" fill="#D0021B">
+    <tspan font-size="10" font-weight="normal">irq</tspan>
+  </text>
+</svg>

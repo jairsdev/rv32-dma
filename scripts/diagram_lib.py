@@ -38,6 +38,7 @@ ST_SIDEBAND = EDGE + "dashed=1;strokeColor=#0E8FB4;"
 ST_IRQ = EDGE + "dashed=1;startArrow=none;strokeColor=#D0021B;fontColor=#D0021B;"
 ST_DATA = EDGE + "strokeWidth=1;startArrow=none;strokeColor=#333333;"
 ST_TRANS = EDGE + "strokeWidth=1.5;startArrow=none;strokeColor=#333333;"
+ST_TLM = EDGE + "startArrow=none;strokeColor=#1CC0DD;fontColor=#0E8FB4;"   # conexao TLM (UVM)
 ST_MSG = ("edgeStyle=none;html=1;fontSize=10;labelBackgroundColor=#FFFFFF;startArrow=none;"
           "endArrow=block;endFill=1;strokeWidth=1;strokeColor=#333333;")
 ST_RET = ST_MSG + "dashed=1;endArrow=open;endFill=0;"
