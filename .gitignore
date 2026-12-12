@@ -21,5 +21,11 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Saidas de simulacao do DMA
+# Saidas de simulacao (DMA, CPU, top) e Cadence Xcelium / SimVision
 build/
+*.shm/
+*.history
+*.diag
+xrun.key
+.simvision/
+!scripts/simvision_*.tcl
