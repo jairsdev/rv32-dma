@@ -5,11 +5,11 @@
 | Campo | Valor |
 |---|---|
 | Documento | `docs/dma_mas.md` |
-| Versão | 1.2 (rascunho para revisão da equipe) |
-| Data | 21/11/2026 |
+| Versão | 1.3 |
+| Data | 12/12/2026 |
 | Responsável pelo DMA | Luiz Augusto dos Santos Oliveira ([@guto7191](https://github.com/guto7191)) |
 | Interconexão AXI | João Vítor Cedraz Carneiro ([@JvCedrazC](https://github.com/JvCedrazC)) |
-| Status | Em revisão. Nada aqui está implementado em RTL ainda |
+| Status | Implementado: DMA e DMEM na Entrega 3, crossbar, adapter e top-level na Entrega 4 (`rtl/dma/`, `rtl/top/`) |
 | Substitui | README §2 (linha "Barramento"), §4.2, §4.3 e §6, que descreviam a versão AXI4-Lite sem prefetch |
 
 ### Histórico
@@ -19,6 +19,7 @@
 | 1.0 | 11/11/2026 | Primeira versão: sistema em AXI4 com burst INCR, prefetch com bancos ping-pong, parâmetro `PINGPONG` |
 | 1.1 | 11/11/2026 | Revisão da auditoria: motores com fila de 1 comando; dreno que para na linha e só termina com as FSMs paradas; reset dos bancos no `CHECK`; `last_blk` no lugar de `n_blocks`; `c_release` com tempo definido; `acc_busy`/`acc_active`; `ADDR_*[1:0]` armazenados; fórmula do ping-pong com gargalo de escrita; forma de onda de escrita corrigida |
 | 1.2 | 21/11/2026 | `axi_mem_ctrl` implementado com o frontend AXI4 do projeto `interface_amba` e uma SRAM on-chip (12.2); L e `W_OV` medidos no TB-MEM e no TB-DMA, com as tabelas 7.1, 7.2, 7.5 e 14.2 recalculadas para L = 2 e `W_OV` = 3; TB-MEM; TB-RD, TB-WR e TB-DMA com `MEM=ctrl\|model` (16.2); teste 4 da 16.4 em SKIP com o `axi_mem_ctrl` |
+| 1.3 | 12/12/2026 | Entrega 4: `axi_xbar` (12.1, com a rota de W na grant), `cpu_axi_adapter` (12.3) e `top.v`; TB-XBAR, TB-ADAPTER, TB-TOP e ambiente UVM (16.2); teste 4 da 16.4 rodando no TB-TOP com o DECERR do xbar; `CYCLES` do sistema completo comparado com o TB-DMA (14.1) |
 
 ### Como ler este documento
 
@@ -1008,7 +1009,7 @@ O testbench [`tb/unit_accel/tb_accel.v`](../tb/unit_accel/tb_accel.v) injeta dad
 | Decodificação | Combinacional sobre `AxADDR[31:28]` só. Consequências, aceitas para manter o xbar simples:<br>• toda a faixa `0x1xxx_xxxx` vai para S0, e o `axi_mem_ctrl` responde `SLVERR` fora dos 64 KiB da DMEM (12.2);<br>• toda a faixa `0x4xxx_xxxx` vai para S1, e o `dma_regs` usa só `addr[11:2]`, então os registradores se repetem a cada 4 KiB (aliasing) e offsets não mapeados leem 0;<br>• só os demais valores de `addr[31:28]` recebem `DECERR` |
 | Arbitragem | Por slave, **um árbitro de leitura e um de escrita independentes**, round-robin entre M0 e M1. A grant é registrada (1 ciclo de arbitragem) |
 | Travamento | Leitura: a grant de um slave fica com o master até o handshake do beat com `RLAST`. Escrita: até o handshake de B |
-| Rota de W | AXI4 não tem WID. Cada master tem no máximo uma escrita em andamento, então o W do master m vai para `wr_target[m]`, gravado no handshake de AW. Antes desse handshake, `WREADY` = 0 para o master (permitido: o master não pode esperar `WREADY` para dar `AWVALID`) |
+| Rota de W | AXI4 não tem WID. Cada master tem no máximo uma escrita em andamento, então o W do master vai para o slave que deu a grant de escrita a ele. **O W é roteado desde a grant**, com o AW ainda pendente, e não só depois do handshake de AW: assim AW e W chegam ao slave como o master emitiu (o `cpu_axi_adapter` manda os dois juntos, e o `axi_mem_ctrl` aceita o AW e o primeiro beat de W no mesmo ciclo). Esperar o handshake de AW custaria 1 ciclo por escrita e não muda o protocolo. Sem grant, `WREADY` = 0 para o master (permitido: o master não pode esperar `WREADY` para dar `AWVALID`) |
 | IDs | Lado slave: `{m_idx, AxID}` (2 bits). As respostas voltam ao master `RID[1]` / `BID[1]`, com `RID[0]` / `BID[0]` restaurados |
 | Slave padrão | Responde `DECERR`. Leitura: `ARLEN + 1` beats com `RDATA = 0` e `RLAST` no último. Escrita: consome W até `WLAST` e devolve B `DECERR` |
 | Concorrência | M0 lendo S1 enquanto M1 lê e grava S0 é permitido: os caminhos são independentes |
@@ -1017,6 +1018,8 @@ O testbench [`tb/unit_accel/tb_accel.v`](../tb/unit_accel/tb_accel.v) injeta dad
 FSM de cada árbitro (por slave e direção):
 - `ARB_IDLE`: grant ao próximo master com pedido, em round-robin.
 - `ARB_BUSY`: passa o canal; vai para `ARB_IDLE` no RLAST (leitura) ou no B (escrita).
+
+**Implementação:** [`rtl/top/axi_xbar.v`](../rtl/top/axi_xbar.v). Os árbitros são os registradores `r_busy`/`r_own` (leitura) e `w_busy`/`w_own` (escrita) de cada slave, com `r_last`/`w_last` guardando o último dono para o round-robin. O slave padrão é o índice 2 dos mesmos árbitros. Verificado pelo TB-XBAR (16.2) e por mutação ([`scripts/mutacao_xbar.sh`](../scripts/mutacao_xbar.sh): 7 de 8 mutantes detectados; o restante é equivalente com estes slaves).
 
 ### 12.2 `axi_mem_ctrl` — slave AXI4 para a DMEM
 
@@ -1120,7 +1123,7 @@ No `PINGPONG = 1`, a parcela `kb·Ld` é a carga do primeiro tile (enchimento do
 - **L e `W_OV` foram medidos** no TB-DMA com o `axi_mem_ctrl`, sem backpressure, por burst, nas 6 configurações (caso 16×16×16):
   - L = 2 sempre com `PINGPONG = 0`. Com `PINGPONG = 1`, a média sobe para 2,03 a 3,29 por causa da disputa da SRAM single-port entre leitura e escrita, que a fórmula não modela.
   - `W_OV` = 3 em todas as linhas de C. O TB-MEM mede 2, mas no DMA o `WVALID` sobe 1 ciclo depois do `AWVALID` (10.2).
-  - Sem o xbar: a grant registrada dele (12.1) deve somar ~1 ciclo ao L. As tabelas serão refeitas com o TB-TOP na Entrega 4.
+  - Sem o xbar: a grant registrada dele (12.1) deve somar ~1 ciclo ao L. No sistema completo (TB-TOP e UVM, Entrega 4), o caso 3 com T = 4 e `PINGPONG = 1` mede `CYCLES` = 313, contra 278 no TB-DMA sem xbar (+35 ciclos, +13 %). Com o firmware em `F_CONTEND` (a CPU disputando a DMEM durante a operação), o mesmo job mede 327. As tabelas abaixo continuam sendo as do DMA sozinho.
 
 **São estimativas para o projeto. O número oficial é sempre o `CYCLES` medido.**
 
@@ -1198,12 +1201,14 @@ No `PINGPONG = 1`, a parcela `kb·Ld` é a carga do primeiro tile (enchimento do
 | TB-RD | `tb/unit_dma/tb_dma_rd_engine.v` | `dma_rd_engine` + `axi_mem_ctrl` | Linhas com `nbytes` = 0…T, T = 2/4/8, `off` = 2 em T = 2, divisão em 4 KB, `MAX_BURST` pequeno, RRESP de erro | 3 |
 | TB-WR | `tb/unit_dma/tb_dma_wr_engine.v` | `dma_wr_engine` + `axi_mem_ctrl` + modelo de C | `nwords` = 1…T, divisão em 4 KB, fila de C sob backpressure, BRESP de erro | 3 |
 | TB-DMA | `tb/unit_dma/tb_dma.v` | `dma` + `axi_mem_ctrl` + `accel` (M1 ligado direto à memória; BFM nos regs) | Operação completa: DMEM carregada de `model/dmem.hex`, comparação com `model/c_expected.hex`, `irq`, `CYCLES` | **3** |
-| TB-XBAR | `tb/unit_xbar/tb_axi_xbar.v` | `axi_xbar` | Decodificação, round-robin, travamento por burst, rota de W, IDs, DECERR com burst | 4 |
-| TB-TOP | `tb/uvm/` | Sistema completo | UVM integrado (enunciado §7) | 4 |
+| TB-XBAR | `tb/unit_xbar/tb_axi_xbar.v` | `axi_xbar` + 2 `axi_mem_ctrl` | Decodificação, DECERR e SLVERR com burst, round-robin com pedidos colados, travamento por burst, rota de W com AW/W fora de ordem, IDs, concorrência e tráfego aleatório com scoreboard de rota; `axi_checker` nas 4 portas, com e sem backpressure | 4 |
+| TB-ADAPTER | `tb/unit_top/tb_cpu_axi_adapter.v` | `cpu_axi_adapter` + `axi_mem_model` | sb/sh/sw/lw, pedidos colados (`d_valid` no ciclo seguinte ao `d_ready`), erro na leitura devolve 0, com e sem backpressure | 4 |
+| TB-TOP | `tb/unit_top/tb_top.v` | `top.v` com o firmware | Os 12 jobs do TB-FW no sistema completo (wfi, polling, disputa da DMEM, ERR_CODE 1 a 4, SOFT_RESET), com `axi_checker` em M0, M1, S0 e S1, nas 6 configurações | 4 |
+| UVM | `verif/` (`make -C sim`) | `top.v` com o firmware | Ambiente UVM do [plano de verificação](uvm/plano_verificacao_uvm.md): dimensões de 1 a 64, valores extremos, modos de espera, aleatório com seed, C conferido contra o reference model e contra o `model/golden.py`, cobertura funcional e falha injetada (enunciado §7) | 4 |
 
 TB-RD, TB-WR e TB-DMA escolhem a DMEM com `MEM` no Makefile (`--mem` no script de regressão): `ctrl` (padrão) usa o `axi_mem_ctrl`, e `model` usa a memória comportamental `tb/models/axi_mem_model.v`, que imita o 12.2 e foi usada até o controlador existir. Duas exceções:
 - os modos `+WFIRST` do TB-WR (W inteiro aceito antes do AW) rodam sempre com o `axi_mem_model`, porque o `axi_mem_ctrl` só aceita W com o AW presente;
-- o teste 4 da 16.4 só roda com o `axi_mem_model` (ver lá).
+- no TB-DMA, o teste 4 da 16.4 só roda com o `axi_mem_model`; com o xbar, ele roda no TB-TOP (ver lá).
 
 ### 16.3 Matriz de regressão do TB-DMA
 
@@ -1221,7 +1226,7 @@ TB-RD, TB-WR e TB-DMA escolhem a DMEM com `MEM` no Makefile (`--mem` no script d
 1. `DIM_K = 0` → `ERR_CODE = 1`, sem nenhum AR/AW no checker.
 2. `ADDR_B = 0x1000_4002` → `ERR_CODE = 2`.
 3. `ADDR_A` fora da DMEM (`0x1002_0000`) → SLVERR → `ERR_CODE = 3`, dreno completo, `DONE`, `irq`.
-4. `ADDR_C = 0x2000_0000` (DECERR no xbar, Entrega 4) → `ERR_CODE = 4`. Até o xbar existir, o DECERR vem do `axi_mem_model`, que faz o papel do slave padrão. Com `MEM=ctrl` o teste é marcado como SKIP, porque o `axi_mem_ctrl` não decodifica `addr[31:28]` (12.2).
+4. `ADDR_C = 0x2000_0000` (DECERR no xbar, Entrega 4) → `ERR_CODE = 4`. No TB-DMA, o DECERR vem do `axi_mem_model`, que faz o papel do slave padrão; com `MEM=ctrl` o teste é marcado como SKIP, porque o `axi_mem_ctrl` não decodifica `addr[31:28]` (12.2). **Com o xbar, o teste roda no TB-TOP** (job 9): o slave padrão responde DECERR à escrita de C, o DMA termina com `STATUS = 0x46` (`ERR_CODE = 4`) e o TB confere que o B com DECERR chegou à porta do DMA.
 5. `SOFT_RESET` no meio da operação → volta a `IDLE` sem transação AXI pendurada (o checker acusa se houver).
 6. `stop` em cada estado: repetir o teste 5 com o `SOFT_RESET` disparado em ciclos sucessivos (varredura de 1 a `CYCLES` do caso 3), cobrindo `stop` em cada estado de load, compute e store. Em todas as execuções: o DRAIN termina, nenhum AR/AW sai depois de `BUSY` cair (H6) e `irq` não sobe.
 7. Erro seguido de nova operação: depois do teste 3, reconfigurar com endereços válidos e dar `START`. C tem de sair idêntico ao golden. Isso prova o reset dos bancos no `CHECK` (7.8).

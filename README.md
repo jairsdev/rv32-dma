@@ -2,7 +2,7 @@
 
 Implementação em Verilog de um processador RISC-V RV32I com coprocessador de multiplicação matricial e controlador DMA baseado em systolic array, desenvolvido no Programa CI Digital da CEPEDI.
 
-> **Status:** ✅ Entregas 1 e 2 concluídas. Entrega 3 em andamento: o DMA, o acelerador v2 e o controlador da memória compartilhada (`axi_mem_ctrl`) estão prontos e rodam juntos no TB-DMA; faltam a forma de onda guardada e o merge do PR #8.
+> **Status:** ✅ Entregas 1 a 4 concluídas. O sistema completo ([`rtl/top/top.v`](rtl/top/top.v): CPU RV32I, crossbar AXI4 2×2, DMA, systolic array e DMEM) roda o firmware e passa no TB-TOP e no ambiente UVM ([`verif/`](verif/README.md)), com C conferido contra o reference model e contra o `model/golden.py`. Próximo passo: entrega final (síntese, relatório e apresentação).
 >
 > **Especificação do DMA:** a microarquitetura completa do DMA com AXI4 burst e prefetch (ping-pong) está no MAS [`docs/dma_mas.md`](docs/dma_mas.md). Onde este README e o MAS divergirem, vale o MAS.
 
@@ -51,7 +51,10 @@ O sistema calcula **C = A × B**. A CPU apenas configura os endereços e dimens�
 │   ├── unit_mem/    # Testbench do controlador de memória AXI
 │   ├── unit_dma/    # Testbenches do DMA (registradores, motores, integração)
 │   ├── unit_xbar/   # Testbench do crossbar AXI
-│   └── uvm/         # Ambiente UVM integrado
+│   ├── unit_top/    # TB do adapter da CPU e TB-TOP (sistema completo com o firmware)
+│   └── uvm/         # (vazio: o ambiente UVM ficou em verif/, como no plano de verificação)
+├── verif/         # Ambiente UVM do sistema completo (agente, env, testes, top_tb)
+├── sim/           # Makefile, lista de arquivos e regressão do UVM (Xcelium)
 ├── scripts/       # Geração de diagramas, Makefiles e scripts de simulação
 └── synth/         # Scripts, logs e reports de síntese
 ```
@@ -91,31 +94,37 @@ Objetivo: garantir que o grupo entendeu o escopo e definiu como os módulos se c
 - [x] **Testbench sem CPU** ([`tb/unit_dma/tb_dma.v`](tb/unit_dma/tb_dma.v)): o BFM configura os registradores, o DMA lê a memória, alimenta o systolic array real e grava C de volta
   - [x] TB-DMA, TB-RD e TB-WR com o `axi_mem_ctrl` (padrão, `MEM=ctrl`); o `axi_mem_model` continua disponível com `MEM=model`
 - [x] **Regressão** (§6.1): com `MEM=ctrl`, 168/168 na matriz §16.3 e 48/48 nos testes §16.4 (o teste 4 fica em SKIP até o xbar); com `MEM=model`, 168/168 e 54/54
-  - [ ] Rodar `make tb_mem tb_dma regress SIM=xcelium` com o `axi_mem_ctrl` (até agora conferido só no Icarus)
-- [ ] **Forma de onda guardada** de uma operação completa para a apresentação (MAS §16.5). O `make wave` gera, mas em `build/`, que o git ignora
+  - [x] Rodar `make tb_mem tb_dma regress SIM=xcelium` com o `axi_mem_ctrl`: 168/168 e 48/48 + 6 SKIP também no Xcelium 24.09, com os mesmos ciclos do Icarus
+- [x] **Forma de onda guardada** de uma operação completa para a apresentação (MAS §16.5): já do sistema completo, em [`docs/waves/`](docs/waves/README.md) (SHM do SimVision) e [`docs/img/wave_top_smoke.png`](docs/img/wave_top_smoke.png)
 - [x] **Medir L e `W_OV`** no TB-MEM e no TB-DMA e atualizar as tabelas 7.2, 7.5 e 14.2 do MAS (MAS §18.3): L = 2 e `W_OV` = 3
-- [ ] **Revisar e fazer merge** do PR #8 (acelerador v2 e TB-DMA com o systolic array real)
+- [x] **Revisar e fazer merge** do PR #8 (acelerador v2 e TB-DMA com o systolic array real)
 
 ### Entrega 4 — Integração Top-Level, Firmware e Verificação Automatizada (13/12/2026)
-- [ ] **CPU RV32I multiciclo na `main`**: já existe na branch `processor-rv32i` (FSM multiciclo, portas I/D valid/ready, `wfi`, testes em `tb/unit_cpu/`). Falta revisar e integrar. A branch saiu antes do merge do DMA, então o merge precisa de cuidado para não apagar `rtl/dma/` e `tb/unit_dma/`
-- [ ] **Crossbar AXI 2×2** (passo 9 do MAS, sugerido para Cedraz)
-  - [ ] `rtl/top/axi_xbar.v` (MAS §12.1)
-  - [ ] TB-XBAR `tb/unit_xbar/tb_axi_xbar.v`: decodificação, round-robin, travamento por burst, rota de W, IDs e DECERR com burst
-- [ ] **Adapter da CPU e top-level** (passo 10 do MAS, sugerido para Tássio e Cedraz)
-  - [ ] `rtl/top/cpu_axi_adapter.v`: Porta D da CPU → master M0
-  - [ ] `rtl/top/top.v` instanciando CPU, IMEM, crossbar, `axi_mem_ctrl`, DMA e acelerador
+- [x] **CPU RV32I multiciclo na `main`**: a branch `processor-rv32i` entrou sem apagar `rtl/dma/` e `tb/unit_dma/` (FSM multiciclo, portas I/D valid/ready, `wfi`, 30 testes em `tb/unit_cpu/` passando no Xcelium). Detalhes em [`rtl/cpu/README.md`](rtl/cpu/README.md)
+- [x] **Crossbar AXI 2×2** (passo 9 do MAS)
+  - [x] [`rtl/top/axi_xbar.v`](rtl/top/axi_xbar.v) (MAS §12.1): decodificação por `addr[31:28]`, árbitros round-robin por slave e por canal, travamento por burst e slave padrão interno com DECERR. A rota de W segue a grant, e não o handshake do AW (desvio explicado no cabeçalho do arquivo e no MAS §12.1)
+  - [x] TB-XBAR [`tb/unit_xbar/tb_axi_xbar.v`](tb/unit_xbar/tb_axi_xbar.v): decodificação, DECERR e SLVERR com burst, round-robin com pedidos colados, travamento por burst, concorrência, AW/W fora de ordem e tráfego aleatório com scoreboard de rota e `axi_checker` nas 4 portas. Passa no Icarus e no Xcelium, sem e com backpressure (`make tb_xbar`)
+  - [x] Teste de mutação do xbar ([`scripts/mutacao_xbar.sh`](scripts/mutacao_xbar.sh)): 7 de 8 mutantes detectados; o que sobra é equivalente com estes slaves (explicado no script)
+- [x] **Adapter da CPU e top-level** (passo 10 do MAS)
+  - [x] [`rtl/top/cpu_axi_adapter.v`](rtl/top/cpu_axi_adapter.v): Porta D da CPU → master M0 (1 beat, `WSTRB` de sb/sh/sw, erro devolve 0 na leitura). TB em [`tb/unit_top/tb_cpu_axi_adapter.v`](tb/unit_top/tb_cpu_axi_adapter.v) (`make tb_adapter`)
+  - [x] [`rtl/top/top.v`](rtl/top/top.v) instanciando CPU, IMEM, adapter, crossbar, `axi_mem_ctrl`, DMA e acelerador (lista em [`rtl/top/top.f`](rtl/top/top.f))
 - [x] **Firmware** em [`sw/`](sw/) (Jair), com a caixa de correio do plano de verificação ([`sw/README.md`](sw/README.md))
   - [x] [`sw/firmware.s`](sw/firmware.s), em Assembly: lê o job na caixa de correio (`0x1000_0000`), configura `ADDR_A/B/C` e `DIM_M/N/K`, dá START com `IRQ_EN`, espera no `wfi` (ou por polling) e devolve STATUS, CYCLES e CYC_COMPUTE na caixa (§7)
   - [x] Sem `.data` e sem pilha, então não precisa de linker script. O `.hex` da IMEM sai do montador [`sw/rvasm.py`](sw/rvasm.py) (`make fw`), conferido bit a bit contra os 13 programas da branch `processor-rv32i`
   - [x] Formato da caixa em [`sw/mailbox.inc`](sw/mailbox.inc), exportado para C ([`sw/mailbox.h`](sw/mailbox.h)) e SystemVerilog ([`sw/mailbox_pkg.sv`](sw/mailbox_pkg.sv)) para o UVM
-  - [x] TB-FW ([`tb/unit_fw/tb_fw.v`](tb/unit_fw/tb_fw.v)): o firmware na CPU multiciclo com DMA, acelerador e DMEM reais. São 12 jobs (wfi, polling, disputa na DMEM, escritas com BUSY, ERR_CODE 1 a 4, SOFT_RESET e retomada, caso 6), nas 6 configurações (`make tb_fw`)
-  - [ ] Trocar a ponte comportamental da Porta D no TB-FW pelo `top.v` quando o xbar e o adapter existirem
-- [ ] **Teste de erro 4 do MAS §16.4**: `ADDR_C` sem slave tem que voltar DECERR do crossbar e `ERR_CODE = 4`. Só dá para testar com o crossbar no lugar
-- [ ] **UVM integrado** em [`tb/uvm/`](tb/uvm/) (responsável: a definir)
-  - [ ] Carrega parâmetros e estímulos de várias dimensões e valores, a partir do `model/golden.py`
-  - [ ] Compara C com o golden model automaticamente
-- [ ] **Forma de onda do sistema completo**: a CPU configurando, o DMA movendo os dados, o systolic array calculando e C sendo gravado (enunciado §7)
-- [ ] **Makefile** com os alvos do top e do UVM, para rodar tudo sem intervenção manual
+  - [x] TB-FW ([`tb/unit_fw/tb_fw.v`](tb/unit_fw/tb_fw.v)): o firmware na CPU multiciclo com DMA, acelerador e DMEM reais e uma ponte comportamental na Porta D (`make tb_fw`)
+  - [x] TB-TOP ([`tb/unit_top/tb_top.v`](tb/unit_top/tb_top.v)): os mesmos jobs no `top.v`, agora pelo adapter e pelo crossbar de verdade, com `axi_checker` em M0, M1, S0 e S1. 12 jobs nas 6 configurações (T = 2, 4, 8 × `PINGPONG` = 0, 1), no Icarus e no Xcelium (`make tb_top`)
+- [x] **Teste de erro 4 do MAS §16.4**: `ADDR_C = 0x2000_0000` (sem slave) volta DECERR do slave padrão do crossbar e o DMA termina com `ERR_CODE = 4` (`STATUS = 0x46`). Roda no TB-TOP (job 9), que também confere que o DECERR passou pela porta do DMA
+- [x] **UVM integrado** em [`verif/`](verif/README.md) (estrutura do [plano de verificação](docs/uvm/plano_verificacao_uvm.md); compila e roda com `make -C sim`)
+  - [x] Agente com driver por backdoor (carga do firmware, A, B e caixa de correio) e monitor que lê A, B e C da DMEM; reference model SV e scoreboard com comparação automática de C, STATUS, INFO, CYC_COMPUTE, guarda e irq
+  - [x] Dimensões de 1 a 64 e valores variados: 8 testes (`mm_smoke_test`, `mm_cases_test`, `mm_edge_dims_test`, `mm_dim_cross_test`, `mm_data_test`, `mm_wait_modes_test`, `mm_rand_test` e `mm_golden_test`), com seed na linha de comando
+  - [x] Compara C com o golden model automaticamente: o `mm_golden_test` carrega A e B gerados pelo `model/golden.py` e confere C contra o `c_expected.hex` dele (9 vetores, até 64×64×64)
+  - [x] Regressão com 17 execuções em TEST PASS e **100 % de cobertura funcional** (180/180 bins) em [`sim/logs/regress.log`](sim/logs/regress.log)
+  - [x] Falha injetada (`BUG=1`) detectada: `SB_C` nos elementos C[i0][j0] e TEST FAIL ([`sim/logs/inject_bug_mm_smoke_test_1.log`](sim/logs/inject_bug_mm_smoke_test_1.log))
+- [x] **Forma de onda do sistema completo**: a CPU configurando, o DMA movendo os dados, o systolic array calculando e C sendo gravado (enunciado §7). Em [`docs/waves/`](docs/waves/README.md), com os sinais da demonstração em [`sim/waves.tcl`](sim/waves.tcl):
+
+  ![Operação completa no top-level](docs/img/wave_top_smoke.png)
+- [x] **Makefile** com os alvos do top e do UVM, para rodar tudo sem intervenção manual: `make tb_xbar tb_adapter tb_top` na raiz e `make -C sim compile run regress wave` (§6.3)
 
 ---
 
@@ -373,7 +382,10 @@ Tudo roda pelo `Makefile` na raiz. O simulador padrão é o Icarus; para usar o 
 | `make regress` | Matriz do MAS §16.3 (168 execuções), testes de erro e dreno da §16.4 e o critério de desempenho da §16.5 |
 | `make wave` | Forma de onda de uma operação completa: `build/wave_dma.shm` no Xcelium (abre no SimVision) ou `build/wave_dma.vcd` no Icarus (abre no GTKWave) |
 | `make fw` | Monta o firmware (`build/fw/firmware.hex`) e regenera `sw/mailbox.h` e `sw/mailbox_pkg.sv` ([`sw/README.md`](sw/README.md)) |
-| `make tb_fw` | TB-FW: o firmware na CPU, com DMA, acelerador e DMEM reais, nas 6 configurações, sem e com backpressure. Enquanto a CPU não está na `main`, usa o `rtl/cpu` da branch `processor-rv32i` (`CPU_DIR=` muda) |
+| `make tb_fw` | TB-FW: o firmware na CPU, com DMA, acelerador e DMEM reais, nas 6 configurações, sem e com backpressure (`CPU_DIR=` troca o diretório da CPU) |
+| `make tb_xbar` | TB-XBAR: o crossbar com dois masters e dois `axi_mem_ctrl`, sem e com backpressure (§6.3) |
+| `make tb_adapter` | TB do `cpu_axi_adapter`: sb/sh/sw/lw, pedidos colados e endereços com erro, sem e com backpressure |
+| `make tb_top` | TB-TOP: o `top.v` com o firmware, 12 jobs nas 6 configurações (§6.3) |
 | `make clean` | Apaga `build/` |
 
 A DMEM dos alvos `tb_rd`, `tb_wr`, `tb_dma`, `wave` e `regress` se escolhe com `MEM`:
@@ -382,7 +394,7 @@ A DMEM dos alvos `tb_rd`, `tb_wr`, `tb_dma`, `wave` e `regress` se escolhe com `
 
 Duas exceções com `MEM=ctrl`:
 - os modos `+WFIRST` do `make tb_wr` (W inteiro aceito antes do AW) rodam sempre com o `axi_mem_model`, porque o controlador só aceita W com o AW presente;
-- o teste 4 da §16.4 (`ADDR_C` sem slave → DECERR) aparece como SKIP. O `axi_mem_ctrl` não decodifica `addr[31:28]`; quem dá o DECERR é o slave padrão do xbar, na Entrega 4.
+- o teste 4 da §16.4 (`ADDR_C` sem slave → DECERR) aparece como SKIP. O `axi_mem_ctrl` não decodifica `addr[31:28]`; quem dá o DECERR é o slave padrão do xbar, e o teste roda no TB-TOP (§6.3).
 
 No TB-DMA, o BFM faz o papel da CPU e escreve nos registradores do DMA. O DMA lê A e B da memória, alimenta o `accel` real e grava C de volta. O TB confere C contra o `c_expected.hex` do golden model, exige que cada palavra de C seja gravada uma única vez (H7) e que nada fora de C mude. Também ficam ligados o `axi_checker` nas duas interfaces, as asserções H1–H6 do DMA e um monitor do protocolo entre DMA e acelerador.
 
@@ -397,7 +409,7 @@ Para rodar o `tb_dma` na mão, ele aceita estes plusargs:
 | `+VCD=<arq>` | Grava a forma de onda em VCD |
 | `+TRACE` | Imprime cada AR/AW aceito, útil para conferir a tabela 8.3 do MAS |
 
-**Resultado atual:** 168/168 na matriz §16.3 e o TB-ACC passando nas 6 configurações. Nos testes §16.4: 48/48 + 6 SKIP com `MEM=ctrl`, e 54/54 com `MEM=model`. O ping-pong cumpre a §16.5 com as duas memórias. Os números com `MEM=model` são iguais no Xcelium 24.09 e no Icarus 12. Com `MEM=ctrl`, até agora só foram conferidos no Icarus 12.
+**Resultado atual:** 168/168 na matriz §16.3 e o TB-ACC passando nas 6 configurações. Nos testes §16.4: 48/48 + 6 SKIP com `MEM=ctrl`, e 54/54 com `MEM=model`. O ping-pong cumpre a §16.5 com as duas memórias. Os números são iguais no Xcelium 24.09 e no Icarus 12, com as duas memórias.
 
 Ciclos sem backpressure, `PINGPONG = 0` / `PINGPONG = 1`:
 
@@ -433,6 +445,28 @@ O slave AXI4 da DMEM ([`rtl/top/axi_mem_ctrl.v`](rtl/top/axi_mem_ctrl.v), MAS §
 - **Não trazido:** a controladora da SRAM externa, os arquivos da placa e os testbenches daquele projeto (legado e UVM). O controlador é verificado pelo nosso TB-MEM e pelos TBs do DMA.
 
 Medido no TB-MEM: leitura com o primeiro `RVALID` 2 ciclos depois do AR (L = 2) e 1 beat por ciclo; escrita de 1 beat por ciclo, com o B 2 ciclos depois do `WLAST`. No TB-DMA, cada linha de C custa T + 3 ciclos (`W_OV` = 3), porque o DMA sobe o `WVALID` um ciclo depois do `AWVALID`.
+
+### 6.3 Sistema completo: top-level, crossbar e UVM
+
+O [`rtl/top/top.v`](rtl/top/top.v) liga a CPU à IMEM (porta I local) e ao crossbar pela Porta D e pelo [`cpu_axi_adapter`](rtl/top/cpu_axi_adapter.v) (master M0). O DMA é o master M1. O [`axi_xbar`](rtl/top/axi_xbar.v) decodifica `addr[31:28]`: `0x1` vai para a DMEM (`axi_mem_ctrl`, S0), `0x4` para os registradores do DMA (S1), e o resto para um slave padrão interno que responde DECERR. Cada slave tem um árbitro round-robin por canal (leitura e escrita), que fica com o master até o fim do burst.
+
+| Alvo | Resultado (Icarus 12 e Xcelium 24.09) |
+|---|---|
+| `make tb_xbar` | PASS nas 4 execuções (sem backpressure e com 3 sementes): ~1900 checagens e ~1250 transações, com checker de protocolo nas 4 portas e scoreboard de rota |
+| `make tb_adapter` | PASS nos 4 modos (com e sem backpressure, W antes do AW no slave) |
+| `make tb_top` | `TB_TOP ... PASS (12 jobs)` em T = 2, 4, 8 × `PINGPONG` = 0, 1. Inclui o job 9, DECERR com `ERR_CODE = 4` (teste 4 da §16.4) |
+| `make -C sim regress` | Ambiente UVM: 17 execuções em TEST PASS e 100 % de cobertura funcional ([`sim/logs/regress.log`](sim/logs/regress.log)) |
+
+O ambiente UVM está documentado em [`verif/README.md`](verif/README.md): arquivos, comandos, testes e o que o scoreboard confere. O resumo dos comandos (todos com Xcelium):
+
+```
+make -C sim clean compile                          # monta o firmware e os vetores do golden.py e compila
+make -C sim run TEST=mm_smoke_test SEED=1          # um teste; veredito "==== TEST PASS ====" no fim do log
+make -C sim run TEST=mm_rand_test SEED=1234 COV=1  # aleatório com seed e cobertura
+make -C sim regress                                # todos os testes + merge da cobertura no IMC
+make -C sim wave TEST=mm_smoke_test                # forma de onda no SimVision com sim/waves.tcl
+make -C sim compile BUG=1 && make -C sim run TEST=mm_smoke_test   # falha injetada: TEST FAIL
+```
 
 ## 7. Sequência de uma operação completa
 
@@ -554,8 +588,8 @@ python model/golden.py --test-all
 |---|---|---|---|:---:|
 | 1 | 01/11/2026 | Planejamento, microarquitetura e golden model | Equipe | ✅ |
 | 2 | 14/11/2026 | RTL do MAC/systolic array + testbench unitário (2×2 e 4×4) | Equipe | ✅ |
-| 3 | 22/11/2026 | RTL do DMA e memória compartilhada + testbench integrado sem CPU | Augusto, Cedraz, Gabriel, Jair | ⏳ falta a forma de onda guardada e o merge do PR #8 |
-| 4 | 13/12/2026 | Top-level, firmware e UVM integrado | Tássio, Jair, Gabriel, Cedraz | ⬜ |
+| 3 | 22/11/2026 | RTL do DMA e memória compartilhada + testbench integrado sem CPU | Augusto, Cedraz, Gabriel, Jair | ✅ |
+| 4 | 13/12/2026 | Top-level, firmware e UVM integrado | Tássio, Jair, Gabriel, Cedraz | ✅ |
 | Final | 18–19/12/2026 | Relatório técnico, síntese (≥ 3 configurações) e apresentação | Equipe (liderado por Jair e Gabriel) | ⬜ |
 
 ## 10. Riscos e dúvidas em aberto
