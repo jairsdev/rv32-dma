@@ -1,6 +1,11 @@
 `timescale 1ns/1ps
 
-module pe (
+module pe #(
+    // So para a demonstracao do UVM (plano de verificacao, 13.1): com o define
+    // INJECT_BUG, o PE com BUG = 1 soma 1 a mais no primeiro produto de cada
+    // tile. Sem o define, o parametro nao muda nada.
+    parameter BUG = 0
+) (
     input  wire               clk,
     input  wire               rst_n,
     input  wire               en,
@@ -19,7 +24,13 @@ module pe (
     // acc_next e o valor que o acumulador vai ter na proxima borda. O accel usa
     // isso para copiar C para o banco no mesmo ciclo em que entra o ultimo produto.
     wire signed [31:0] acc_base = clr_acc ? 32'sd0 : acc_out;
+`ifdef INJECT_BUG
+    // falha preparada para a demonstracao: soma 1 a mais no primeiro produto do tile
+    assign acc_next = en ? (acc_base + {{16{prod[15]}}, prod} + ((BUG != 0 && clr_acc) ? 32'sd1 : 32'sd0))
+                         : acc_base;
+`else
     assign acc_next = en ? (acc_base + {{16{prod[15]}}, prod}) : acc_base;
+`endif
 
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
