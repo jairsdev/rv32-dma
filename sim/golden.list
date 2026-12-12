@@ -1,0 +1,11 @@
+# Vetores do model/golden.py usados pelo mm_golden_test
+# diretorio  M  K  N  argumentos do golden.py
+case1         2   2   2  --case 1 --seed 1
+case2         4   4   4  --case 2 --seed 1
+case3         6   5   7  --case 3 --seed 1
+case4         8   8   8  --case 4 --seed 1
+case5         1   1   1  --case 5 --seed 1
+case6         3  64   3  --case 6 --seed 1
+r13x29x17    13  29  17  --m 13 --k 29 --n 17 --seed 7
+r33x40x21    33  40  21  --m 33 --k 40 --n 21 --seed 11
+r64x64x64    64  64  64  --m 64 --k 64 --n 64 --seed 3

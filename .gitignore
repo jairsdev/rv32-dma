@@ -10,6 +10,8 @@ csrc/
 obj_dir/
 *.log
 !synth/**/*.log
+!sim/logs/regress.log
+!sim/logs/inject_bug_mm_smoke_test_1.log
 
 # Python / C
 __pycache__/
@@ -21,5 +23,22 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
-# Saidas de simulacao do DMA
+# Saidas de simulacao (DMA, CPU, top) e Cadence Xcelium / SimVision
 build/
+*.shm/
+!docs/waves/waves.shm/
+*.history
+*.diag
+xrun.key
+.simvision/
+!scripts/simvision_*.tcl
+
+# Ambiente UVM (sim/): bases de cobertura e relatorios intermediarios
+sim/cov_work/
+sim/logs/*.txt
+sim/waves.shm/
+sim/*.key
+
+# Saida padrao do Icarus e grafo local do graphify
+a.out
+graphify-out/

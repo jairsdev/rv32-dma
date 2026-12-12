@@ -44,7 +44,7 @@ SMOKE      := $(BUILD)/vec/smoke
 SMOKE_ARGS := +DMEM=$(SMOKE)/dmem.hex +CEXP=$(SMOKE)/c_expected.hex +M=6 +K=5 +N=7
 TB_DMA_SRC := tb/unit_dma/tb_dma.v $(TB_AXI) $(ACCEL) $(RTL) $(MEM_SRC)
 
-.PHONY: all lint selftest tb_regs tb_rd tb_wr tb_mem tb_accel tb_dma unit regress wave clean
+.PHONY: all lint selftest tb_regs tb_rd tb_wr tb_mem tb_xbar tb_adapter tb_accel tb_dma unit regress wave fw tb_fw tb_top clean
 
 all: lint unit tb_accel tb_dma
 
@@ -124,6 +124,46 @@ else
 	done
 endif
 
+# TB-XBAR: axi_xbar com 2 masters do TB e 2 axi_mem_ctrl, sem backpressure e
+# com backpressure aleatoria nas 4 pontas em 3 sementes
+TB_XBAR_SRC := tb/unit_xbar/tb_axi_xbar.v rtl/top/axi_xbar.v tb/common/axi_checker.v \
+               tb/common/axi_rand_stall.v $(MEM_CTRL)
+XBAR_RUNS   := "" "+STALL +SEED=1" "+STALL +SEED=2" "+STALL +SEED=3"
+
+tb_xbar: | $(BUILD)
+ifeq ($(SIM),xcelium)
+	@for st in $(XBAR_RUNS); do \
+	  $(XRUN) -top tb_axi_xbar -xmlibdirname $(BUILD)/xcelium_xbar -l $(BUILD)/tb_xbar.log \
+	    $(TB_XBAR_SRC) $$st > /dev/null; \
+	  grep -hE "RR |concorrencia|aleatorio|TB_XBAR|FALHA|VIOLACAO|\*[EFW]," $(BUILD)/tb_xbar.log; \
+	done
+else
+	@$(IVERILOG) -o $(BUILD)/tb_xbar.vvp $(TB_XBAR_SRC) $(COMPILE_CLEAN)
+	@for st in $(XBAR_RUNS); do \
+	  $(VVP) $(BUILD)/tb_xbar.vvp $$st | grep -E "RR |concorrencia|aleatorio|TB_XBAR|FALHA|VIOLACAO"; \
+	done
+endif
+
+# TB do cpu_axi_adapter: Porta D dirigida como a CPU, slave com e sem
+# backpressure e com W aceito antes do AW
+TB_ADAPTER_SRC := tb/unit_top/tb_cpu_axi_adapter.v rtl/top/cpu_axi_adapter.v \
+                  tb/common/axi_checker.v tb/common/axi_rand_stall.v $(MEM_MODEL)
+ADAPTER_RUNS   := "" "+STALL +SEED=1" "+WFIRST" "+STALL +WFIRST +SEED=2"
+
+tb_adapter: | $(BUILD)
+ifeq ($(SIM),xcelium)
+	@for st in $(ADAPTER_RUNS); do \
+	  $(XRUN) -top tb_cpu_axi_adapter -xmlibdirname $(BUILD)/xcelium_adapter -l $(BUILD)/tb_adapter.log \
+	    $(TB_ADAPTER_SRC) $$st > /dev/null; \
+	  grep -hE "MEDIDA|TB_ADAPTER|FALHA|VIOLACAO|\*[EFW]," $(BUILD)/tb_adapter.log; \
+	done
+else
+	@$(IVERILOG) -o $(BUILD)/tb_adapter.vvp $(TB_ADAPTER_SRC) $(COMPILE_CLEAN)
+	@for st in $(ADAPTER_RUNS); do \
+	  $(VVP) $(BUILD)/tb_adapter.vvp $$st | grep -E "MEDIDA|TB_ADAPTER|FALHA|VIOLACAO"; \
+	done
+endif
+
 # TB-ACC nas 6 configuracoes (T = 2, 4, 8 x PINGPONG = 0, 1)
 tb_accel: | $(BUILD)
 ifeq ($(SIM),xcelium)
@@ -174,6 +214,84 @@ else
 	$(IVERILOG) $(MEM_DEF_IV) -P tb_dma.ARRAY_SIZE=$(T) -P tb_dma.PINGPONG=$(PP) -o $(BUILD)/tb_dma.vvp $(TB_DMA_SRC) $(COMPILE_CLEAN)
 	$(VVP) $(BUILD)/tb_dma.vvp $(SMOKE_ARGS) +VCD=$(BUILD)/wave_dma.vcd | grep -E "PASS|FAIL"
 	@echo "Forma de onda: $(BUILD)/wave_dma.vcd (abrir com gtkwave)"
+endif
+
+# --------------------------------------------------------------------------
+# Firmware (sw/) e TB-FW: o firmware rodando na CPU, com o DMA e a DMEM reais
+# --------------------------------------------------------------------------
+FW_DIR := $(BUILD)/fw
+FW_HEX := $(FW_DIR)/firmware.hex
+CASE6  := $(BUILD)/vec/case6
+
+# A CPU multiciclo esta em rtl/cpu desde o merge da processor-rv32i.
+# CPU_DIR=$(BUILD)/cpu_branch/rtl/cpu ainda extrai o rtl/cpu de CPU_BRANCH.
+CPU_BRANCH ?= origin/processor-rv32i
+CPU_DIR    ?= rtl/cpu
+CPU_SRC     = $(addprefix $(CPU_DIR)/,rv32i_cpu.v controller.v alu.v alu_controller.v \
+                imm_gen.v reg_bank.v imem.v)
+
+TB_FW_SRC = sw/mailbox_pkg.sv tb/unit_fw/tb_fw.v $(TB_AXI) $(ACCEL) $(RTL) $(MEM_SRC) $(CPU_SRC)
+
+# Monta o firmware e gera o mailbox.h e o mailbox_pkg.sv a partir do mailbox.inc
+fw: $(FW_HEX)
+
+$(FW_HEX): sw/firmware.s sw/mailbox.inc sw/rvasm.py | $(BUILD)
+	@mkdir -p $(FW_DIR)
+	$(PYTHON) sw/rvasm.py sw/firmware.s -o $@ -l $(FW_DIR)/firmware.lst
+	$(PYTHON) sw/rvasm.py --defs c  sw/mailbox.inc -o sw/mailbox.h
+	$(PYTHON) sw/rvasm.py --defs sv sw/mailbox.inc -o sw/mailbox_pkg.sv
+	cp $@ sw/firmware.hex
+	cp $(FW_DIR)/firmware.lst sw/firmware.lst
+	@echo "firmware: $$(wc -l < $@) instrucoes em $@ (copia versionada em sw/firmware.hex e sw/firmware.lst)"
+
+$(BUILD)/cpu_branch/rtl/cpu/rv32i_cpu.v: | $(BUILD)
+	@mkdir -p $(BUILD)/cpu_branch
+	git archive $(CPU_BRANCH) rtl/cpu | tar -x -C $(BUILD)/cpu_branch
+
+$(CASE6)/c_expected.hex: model/golden.py | $(BUILD)
+	$(PYTHON) model/golden.py --case 6 --seed 1 --out-dir $(CASE6) > /dev/null
+
+# TB-FW nas 6 configuracoes, sem e com backpressure no M1
+tb_fw: $(FW_HEX) $(SMOKE)/c_expected.hex $(CASE6)/c_expected.hex $(CPU_DIR)/rv32i_cpu.v
+	@echo "TB-FW com MEM=$(MEM) e a CPU de $(CPU_DIR)"
+ifeq ($(SIM),xcelium)
+	@for t in 2 4 8; do for pp in 0 1; do for st in "" "+STALL +SEED=5"; do \
+	  $(XRUN) $(MEM_DEF_XR) -top tb_fw -defparam tb_fw.ARRAY_SIZE=$$t -defparam tb_fw.PINGPONG=$$pp \
+	    -xmlibdirname $(BUILD)/xcelium_fw -l $(BUILD)/tb_fw.log $(TB_FW_SRC) $$st > /dev/null; \
+	  grep -hE "TB_FW|FALHA|SKIP|\*[EF]," $(BUILD)/tb_fw.log; \
+	done; done; done
+else
+	@for t in 2 4 8; do for pp in 0 1; do \
+	  $(IVERILOG) $(MEM_DEF_IV) -P tb_fw.ARRAY_SIZE=$$t -P tb_fw.PINGPONG=$$pp \
+	    -o $(BUILD)/tb_fw.vvp $(TB_FW_SRC) $(COMPILE_CLEAN) || exit 1; \
+	  for st in "" "+STALL +SEED=5"; do \
+	    $(VVP) $(BUILD)/tb_fw.vvp $$st | grep -E "TB_FW|FALHA|SKIP"; \
+	  done; \
+	done; done
+endif
+
+# --------------------------------------------------------------------------
+# Sistema completo (rtl/top/top.v): TB-TOP = firmware na CPU, adapter, xbar,
+# DMEM, DMA e acelerador, sem ponte comportamental
+# --------------------------------------------------------------------------
+TOP_RTL    := $(shell cat rtl/top/top.f)
+TB_TOP_SRC  = sw/mailbox_pkg.sv tb/unit_top/tb_top.v tb/common/axi_checker.v $(TOP_RTL)
+TOP_VECS    = $(FW_HEX) $(SMOKE)/c_expected.hex $(CASE6)/c_expected.hex
+
+# TB-TOP nas 6 configuracoes (T = 2, 4, 8 x PINGPONG = 0, 1)
+tb_top: $(TOP_VECS)
+ifeq ($(SIM),xcelium)
+	@for t in 2 4 8; do for pp in 0 1; do \
+	  $(XRUN) -top tb_top -defparam tb_top.ARRAY_SIZE=$$t -defparam tb_top.PINGPONG=$$pp \
+	    -xmlibdirname $(BUILD)/xcelium_top -l $(BUILD)/tb_top.log $(TB_TOP_SRC) > /dev/null; \
+	  grep -hE "^job|TB_TOP|FALHA|VIOLACAO|\*[EF]," $(BUILD)/tb_top.log; \
+	done; done
+else
+	@for t in 2 4 8; do for pp in 0 1; do \
+	  $(IVERILOG) -P tb_top.ARRAY_SIZE=$$t -P tb_top.PINGPONG=$$pp \
+	    -o $(BUILD)/tb_top.vvp $(TB_TOP_SRC) $(COMPILE_CLEAN) || exit 1; \
+	  $(VVP) $(BUILD)/tb_top.vvp | grep -E "^job|TB_TOP|FALHA|VIOLACAO"; \
+	done; done
 endif
 
 clean:

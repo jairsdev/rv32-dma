@@ -239,7 +239,8 @@ module accel #(
 
         for (gi = 0; gi < T; gi = gi + 1) begin : gen_pe_row
             for (gj = 0; gj < T; gj = gj + 1) begin : gen_pe_col
-                pe u_pe (
+                // BUG so tem efeito com o define INJECT_BUG (demonstracao do UVM)
+                pe #(.BUG((gi == 0) && (gj == 0))) u_pe (
                     .clk      (clk),
                     .rst_n    (rst_n),
                     .en       (pe_en),
