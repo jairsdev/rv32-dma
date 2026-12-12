@@ -5,6 +5,8 @@ O mesmo firmware serve para todos os testes do top e do UVM. Ele não tem a tare
 | Arquivo | Conteúdo |
 |---|---|
 | [`firmware.s`](firmware.s) | O firmware, em Assembly RV32I (119 instruções) |
+| [`firmware.hex`](firmware.hex) | O binário: uma instrução de 32 bits por linha, em hexadecimal, para o `$readmemh` da IMEM (`0x0000_0000`). Gerado pelo `make fw` |
+| [`firmware.lst`](firmware.lst) | Listagem: endereço, código de máquina e linha do fonte de cada instrução. Gerada pelo `make fw` |
 | [`mailbox.inc`](mailbox.inc) | Formato da caixa: **fonte única** dos offsets, flags e estados |
 | [`mailbox.h`](mailbox.h) | Os mesmos valores em C, para o golden em C (DPI). Gerado, não edite |
 | [`mailbox_pkg.sv`](mailbox_pkg.sv) | Os mesmos valores num pacote SystemVerilog, para o UVM. Gerado, não edite |
@@ -13,7 +15,7 @@ O mesmo firmware serve para todos os testes do top e do UVM. Ele não tem a tare
 ## Como montar e testar
 
 ```bash
-make fw                       # build/fw/firmware.hex (+ firmware.lst) e regenera mailbox.h / mailbox_pkg.sv
+make fw                       # build/fw/firmware.hex (+ .lst), copia para sw/ e regenera mailbox.h / mailbox_pkg.sv
 make tb_fw                    # TB-FW nas 6 configurações (T × PINGPONG), sem e com backpressure
 make tb_fw SIM=xcelium MEM=model
 ```
@@ -124,9 +126,8 @@ Em todos os jobs o TB confere C contra o golden, a palavra logo depois de C inta
 
 **Situação atual:** `make tb_fw` passa nas 6 configurações, sem e com backpressure, com `MEM=ctrl` e `MEM=model`, no Icarus 12 e no Xcelium 24.09: 48 de 48 execuções. Para conferir que o TB pega erro, montamos quatro firmwares quebrados de propósito: sem W1C, escrevendo em C, END antes do resultado e sem `IRQ_EN`. O TB reprovou os quatro.
 
-**Provisório até o top.v:**
+**TB-FW e TB-TOP:**
 
-- A Porta D da CPU passa por uma ponte comportamental do TB no lugar do `cpu_axi_adapter` + `axi_xbar`. Endereços `0x4…` viram transações AXI de 1 beat no S1, pelo `axi_master_bfm`. Endereços `0x1…` acessam a DMEM por backdoor. Os demais leem 0 e descartam a escrita.
-- A CPU multiciclo ainda está só na branch `processor-rv32i`. O alvo extrai o `rtl/cpu` dela para `build/cpu_branch/`. Depois do merge, use `make tb_fw CPU_DIR=rtl/cpu` ou mude o padrão no Makefile.
-
-Quando o `top.v` existir, o firmware e a caixa continuam iguais. Muda só o TB, que passa a instanciar o top.
+- No TB-FW, a Porta D da CPU passa por uma ponte comportamental do TB no lugar do `cpu_axi_adapter` + `axi_xbar`, para testar o firmware isolado. Endereços `0x4…` viram transações AXI de 1 beat no S1, pelo `axi_master_bfm`. Endereços `0x1…` acessam a DMEM por backdoor. Os demais leem 0 e descartam a escrita.
+- O caminho real, pelo `rtl/top/top.v` com o adapter e o crossbar, é testado no TB-TOP ([`tb/unit_top/tb_top.v`](../tb/unit_top/tb_top.v), `make tb_top`) e no UVM ([`verif/`](../verif/README.md)). O firmware e a caixa são os mesmos nos três.
+- A CPU vem de `rtl/cpu` (padrão de `CPU_DIR`). `make tb_fw CPU_DIR=build/cpu_branch/rtl/cpu` ainda roda com a CPU extraída da branch `processor-rv32i`.

@@ -93,7 +93,7 @@ Objetivo: garantir que o grupo entendeu o escopo e definiu como os módulos se c
   - [x] TB-MEM [`tb/unit_mem/tb_axi_mem_ctrl.v`](tb/unit_mem/tb_axi_mem_ctrl.v): bursts de 1 a 16 beats, `WSTRB` parcial, leitura e escrita de 1 beat por ciclo, SLVERR fora do perfil e fora do range, alternância AR/AW, com e sem backpressure
 - [x] **Testbench sem CPU** ([`tb/unit_dma/tb_dma.v`](tb/unit_dma/tb_dma.v)): o BFM configura os registradores, o DMA lê a memória, alimenta o systolic array real e grava C de volta
   - [x] TB-DMA, TB-RD e TB-WR com o `axi_mem_ctrl` (padrão, `MEM=ctrl`); o `axi_mem_model` continua disponível com `MEM=model`
-- [x] **Regressão** (§6.1): com `MEM=ctrl`, 168/168 na matriz §16.3 e 48/48 nos testes §16.4 (o teste 4 fica em SKIP até o xbar); com `MEM=model`, 168/168 e 54/54
+- [x] **Regressão** (§6.1): com `MEM=ctrl`, 168/168 na matriz §16.3 e 48/48 nos testes §16.4 (o teste 4 fica em SKIP até o xbar; roda no TB-TOP desde a Entrega 4); com `MEM=model`, 168/168 e 54/54
   - [x] Rodar `make tb_mem tb_dma regress SIM=xcelium` com o `axi_mem_ctrl`: 168/168 e 48/48 + 6 SKIP também no Xcelium 24.09, com os mesmos ciclos do Icarus
 - [x] **Forma de onda guardada** de uma operação completa para a apresentação (MAS §16.5): já do sistema completo, em [`docs/waves/`](docs/waves/README.md) (SHM do SimVision) e [`docs/img/wave_top_smoke.png`](docs/img/wave_top_smoke.png)
 - [x] **Medir L e `W_OV`** no TB-MEM e no TB-DMA e atualizar as tabelas 7.2, 7.5 e 14.2 do MAS (MAS §18.3): L = 2 e `W_OV` = 3
@@ -110,7 +110,7 @@ Objetivo: garantir que o grupo entendeu o escopo e definiu como os módulos se c
   - [x] [`rtl/top/top.v`](rtl/top/top.v) instanciando CPU, IMEM, adapter, crossbar, `axi_mem_ctrl`, DMA e acelerador (lista em [`rtl/top/top.f`](rtl/top/top.f))
 - [x] **Firmware** em [`sw/`](sw/) (Jair), com a caixa de correio do plano de verificação ([`sw/README.md`](sw/README.md))
   - [x] [`sw/firmware.s`](sw/firmware.s), em Assembly: lê o job na caixa de correio (`0x1000_0000`), configura `ADDR_A/B/C` e `DIM_M/N/K`, dá START com `IRQ_EN`, espera no `wfi` (ou por polling) e devolve STATUS, CYCLES e CYC_COMPUTE na caixa (§7)
-  - [x] Sem `.data` e sem pilha, então não precisa de linker script. O `.hex` da IMEM sai do montador [`sw/rvasm.py`](sw/rvasm.py) (`make fw`), conferido bit a bit contra os 13 programas da branch `processor-rv32i`
+  - [x] Sem `.data` e sem pilha, então não precisa de linker script. O binário da IMEM, versionado em [`sw/firmware.hex`](sw/firmware.hex) (listagem em [`sw/firmware.lst`](sw/firmware.lst)), sai do montador [`sw/rvasm.py`](sw/rvasm.py) (`make fw`), conferido bit a bit contra os 13 programas da branch `processor-rv32i`
   - [x] Formato da caixa em [`sw/mailbox.inc`](sw/mailbox.inc), exportado para C ([`sw/mailbox.h`](sw/mailbox.h)) e SystemVerilog ([`sw/mailbox_pkg.sv`](sw/mailbox_pkg.sv)) para o UVM
   - [x] TB-FW ([`tb/unit_fw/tb_fw.v`](tb/unit_fw/tb_fw.v)): o firmware na CPU multiciclo com DMA, acelerador e DMEM reais e uma ponte comportamental na Porta D (`make tb_fw`)
   - [x] TB-TOP ([`tb/unit_top/tb_top.v`](tb/unit_top/tb_top.v)): os mesmos jobs no `top.v`, agora pelo adapter e pelo crossbar de verdade, com `axi_checker` em M0, M1, S0 e S1. 12 jobs nas 6 configurações (T = 2, 4, 8 × `PINGPONG` = 0, 1), no Icarus e no Xcelium (`make tb_top`)

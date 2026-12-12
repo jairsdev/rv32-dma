@@ -6,9 +6,10 @@
 // escreve cada job na caixa de correio (sw/mailbox.inc) por backdoor, toca a
 // campainha e confere o que o firmware devolve quando escreve MB_END.
 //
-// Enquanto o top.v (xbar + cpu_axi_adapter) nao existe, a Porta D da CPU passa
-// por uma ponte comportamental deste TB, que decodifica addr[31:28] como o xbar
-// (README §3.1):
+// Para testar o firmware isolado, a Porta D da CPU passa por uma ponte
+// comportamental deste TB no lugar do cpu_axi_adapter + xbar (o caminho real,
+// pelo top.v, e testado no TB-TOP, tb/unit_top/tb_top.v). A ponte decodifica
+// addr[31:28] como o xbar (README §3.1):
 //   0x4 -> transacao AXI de 1 beat no slave S1 do DMA (pelo axi_master_bfm);
 //   0x1 -> DMEM por backdoor (a CPU so toca na caixa, entao nao disputa
 //          palavra com o DMA);
@@ -246,7 +247,7 @@ module tb_fw;
     );
 
     // ------------------------------------------------------------------ ponte da Porta D
-    // Faz o papel do cpu_axi_adapter + xbar ate o top.v existir (ver cabecalho).
+    // Faz o papel do cpu_axi_adapter + xbar (ver cabecalho; o caminho real esta no TB-TOP).
     reg [31:0] bridge_rd;
     reg [1:0]  bridge_resp;
     reg [31:0] w;

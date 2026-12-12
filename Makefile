@@ -240,7 +240,9 @@ $(FW_HEX): sw/firmware.s sw/mailbox.inc sw/rvasm.py | $(BUILD)
 	$(PYTHON) sw/rvasm.py sw/firmware.s -o $@ -l $(FW_DIR)/firmware.lst
 	$(PYTHON) sw/rvasm.py --defs c  sw/mailbox.inc -o sw/mailbox.h
 	$(PYTHON) sw/rvasm.py --defs sv sw/mailbox.inc -o sw/mailbox_pkg.sv
-	@echo "firmware: $$(wc -l < $@) instrucoes em $@ (listagem em $(FW_DIR)/firmware.lst)"
+	cp $@ sw/firmware.hex
+	cp $(FW_DIR)/firmware.lst sw/firmware.lst
+	@echo "firmware: $$(wc -l < $@) instrucoes em $@ (copia versionada em sw/firmware.hex e sw/firmware.lst)"
 
 $(BUILD)/cpu_branch/rtl/cpu/rv32i_cpu.v: | $(BUILD)
 	@mkdir -p $(BUILD)/cpu_branch
