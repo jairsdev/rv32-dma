@@ -1,0 +1,19 @@
+# teste;seed[;NUM_JOBS]   (uma execucao por linha; usado por make regress)
+# Plano UVM, secao 10: os dirigidos com seed 1 e o mm_rand_test com 10 seeds fixas
+mm_smoke_test;1
+mm_cases_test;1
+mm_edge_dims_test;1
+mm_dim_cross_test;1
+mm_data_test;1
+mm_wait_modes_test;1
+mm_golden_test;1
+mm_rand_test;1;30
+mm_rand_test;2;30
+mm_rand_test;3;30
+mm_rand_test;4;30
+mm_rand_test;5;30
+mm_rand_test;42;30
+mm_rand_test;777;30
+mm_rand_test;1234;30
+mm_rand_test;99999;30
+mm_rand_test;20261213;30
