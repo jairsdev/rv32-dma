@@ -1,5 +1,7 @@
 # Relatório de limitações da verificação UVM — top-level RV32I + DMA + Systolic Array
 
+> **Fechamento (14/12/2026):** todas as lacunas e cenários deste relatório foram tratados na versão 0.2 do [plano de verificação](../plano_verificacao_uvm.md). As decisões da equipe sobre as questões da seção 9 estão no plano, §4.2 (U7–U29). Cada item, com o critério de fechamento e a evidência, está em [`fechamento_lacunas.md`](fechamento_lacunas.md). O texto abaixo fica como estava, como registro do estado analisado (commit `bce7fe2`).
+
 | Item | Valor |
 |---|---|
 | Data | 14/12/2026 |
