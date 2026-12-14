@@ -1,51 +1,349 @@
-Regressao UVM  T=4 PP=1  Sat Dec 12 10:49:21 AM -03 2026
-teste;seed;veredito;UVM_ERROR;UVM_FATAL;jobs
-mm_smoke_test;1;PASS;0;0;1
-mm_cases_test;1;PASS;0;0;7
-mm_edge_dims_test;1;PASS;0;0;21
-mm_dim_cross_test;1;PASS;0;0;36
-mm_data_test;1;PASS;0;0;18
-mm_wait_modes_test;1;PASS;0;0;4
-mm_golden_test;1;PASS;0;0;9
-mm_rand_test;1;PASS;0;0;30
-mm_rand_test;2;PASS;0;0;30
-mm_rand_test;3;PASS;0;0;30
-mm_rand_test;4;PASS;0;0;30
-mm_rand_test;5;PASS;0;0;30
-mm_rand_test;42;PASS;0;0;30
-mm_rand_test;777;PASS;0;0;30
-mm_rand_test;1234;PASS;0;0;30
-mm_rand_test;99999;PASS;0;0;30
-mm_rand_test;20261213;PASS;0;0;30
+Regressao UVM nas 6 configuracoes  Mon Dec 14 01:45:42 PM -03 2026
+seeds novas: 184289908 95507373 713452749 1741022291 1743430773 
 
-Cobertura funcional (IMC, merge de todos os runs):
-  total: 100.00% dos bins (180/180), media 100.00%
-cg_dims                        100.00%, 100.00% (117/117)     
-|--cp_m                        100.00% (6/6)                  
-|--cp_n                        100.00% (6/6)                  
-|--cp_k                        100.00% (6/6)                  
-|--cp_rem_m                    100.00% (4/4)                  
-|--cp_rem_n                    100.00% (4/4)                  
-|--cp_rem_k                    100.00% (4/4)                  
-|--cp_tiles                    100.00% (3/3)                  
-|--cp_kblocks                  100.00% (3/3)                  
-|--x_m_k                       100.00% (36/36)                
-|--x_n_k                       100.00% (36/36)                
-|--x_tiles_kblocks             100.00% (9/9)                  
-cg_data                        100.00%, 100.00% (38/38)       
-|--cp_data_kind                100.00% (7/7)                  
-|--cp_c_mag                    100.00% (3/3)                  
-|--cp_c_sign                   100.00% (4/4)                  
-|--cp_kblocks                  100.00% (3/3)                  
-|--x_kind_kblocks              100.00% (21/21)                
-cg_mode                        100.00%, 100.00% (25/25)       
-|--cp_flags                    100.00% (4/4)                  
-|--cp_irq_seen                 100.00% (2/2)                  
-|--cp_tiles                    100.00% (3/3)                  
-|--x_flags_tiles               100.00% (12/12)                
-|--x_flags_irq                 100.00% (4/4)                  
+================ T2_PP0
+Regressao UVM  T2_PP0  Mon Dec 14 01:39:05 PM -03 2026
+seeds novas (NEW_SEEDS=5): 184289908 95507373 713452749 1741022291 1743430773 
+teste;seed;plusargs;veredito;UVM_ERROR;UVM_FATAL;RTL_CHECK;jobs
+mm_smoke_test;1;;PASS;0;0;0;1
+mm_cases_test;1;;PASS;0;0;0;7
+mm_edge_dims_test;1;;PASS;0;0;0;21
+mm_edge_dims_test;2;+STALL;PASS;0;0;0;21
+mm_dim_cross_test;1;;PASS;0;0;0;36
+mm_dim_mn_test;1;;PASS;0;0;0;36
+mm_data_test;1;;PASS;0;0;0;21
+mm_wait_modes_test;1;;PASS;0;0;0;4
+mm_wait_modes_test;2;+STALL;PASS;0;0;0;4
+mm_golden_test;1;;PASS;0;0;0;9
+mm_addr_test;1;;PASS;0;0;0;27
+mm_addr_test;2;+STALL;PASS;0;0;0;27
+mm_err_test;1;;PASS;0;0;0;64
+mm_err_test;2;+STALL;PASS;0;0;0;64
+mm_soft_reset_test;1;;PASS;0;0;0;38
+mm_soft_reset_test;2;+STALL;PASS;0;0;0;38
+mm_busy_wr_test;1;;PASS;0;0;0;12
+mm_busy_wr_test;2;+STALL;PASS;0;0;0;12
+mm_reset_test;1;;PASS;0;0;0;8
+mm_reset_test;2;+STALL;PASS;0;0;0;8
+mm_rand_full_test;1;;PASS;0;0;0;38
+mm_rand_full_test;2;+STALL;PASS;0;0;0;38
+mm_rand_full_test;3;;PASS;0;0;0;37
+mm_rand_full_test;4;+STALL;PASS;0;0;0;39
+mm_rand_test;1;;PASS;0;0;0;30
+mm_rand_test;2;;PASS;0;0;0;30
+mm_rand_test;3;;PASS;0;0;0;30
+mm_rand_test;4;;PASS;0;0;0;30
+mm_rand_test;5;;PASS;0;0;0;30
+mm_rand_test;42;+STALL;PASS;0;0;0;30
+mm_rand_test;777;+STALL;PASS;0;0;0;30
+mm_rand_test;1234;+STALL;PASS;0;0;0;30
+mm_rand_test;99999;+STALL;PASS;0;0;0;30
+mm_rand_test;20261213;+STALL;PASS;0;0;0;30
+mm_rand_test;184289908;;PASS;0;0;0;30
+mm_rand_test;95507373;;PASS;0;0;0;30
+mm_rand_test;713452749;;PASS;0;0;0;30
+mm_rand_test;1741022291;;PASS;0;0;0;30
+mm_rand_test;1743430773;;PASS;0;0;0;30
 
-Bins descobertos:
-  nenhum
+Cobertura funcional (logs/cov/T2_PP0): 100.00% (280/280 bins)   meta = 100%   META ATINGIDA
+Bins descobertos (logs/cov/T2_PP0/func_uncovered.txt):
+Cobertura de codigo em top_tb.u_dut (logs/cov/T2_PP0), metas da decisao D6:
+  bloco                  92.60% (801/865)   meta >= 95%   (meta vale na uniao)
+  expressao              85.35% (169/198)   meta >= 90%   (meta vale na uniao)
+  estados de FSM         98.18% (54/55)   meta >= 100%   (meta vale na uniao)
+  transicoes de FSM      94.59% (70/74)   meta >= 90%   (meta vale na uniao)
+  toggle                 78.47% (7899/10066)   so reportado
 
-Resumo: 17 PASS, 0 FAIL
+Resumo T2_PP0: 39 PASS, 0 FAIL
+
+================ T2_PP1
+Regressao UVM  T2_PP1  Mon Dec 14 01:39:05 PM -03 2026
+seeds novas (NEW_SEEDS=5): 184289908 95507373 713452749 1741022291 1743430773 
+teste;seed;plusargs;veredito;UVM_ERROR;UVM_FATAL;RTL_CHECK;jobs
+mm_smoke_test;1;;PASS;0;0;0;1
+mm_cases_test;1;;PASS;0;0;0;7
+mm_edge_dims_test;1;;PASS;0;0;0;21
+mm_edge_dims_test;2;+STALL;PASS;0;0;0;21
+mm_dim_cross_test;1;;PASS;0;0;0;36
+mm_dim_mn_test;1;;PASS;0;0;0;36
+mm_data_test;1;;PASS;0;0;0;21
+mm_wait_modes_test;1;;PASS;0;0;0;4
+mm_wait_modes_test;2;+STALL;PASS;0;0;0;4
+mm_golden_test;1;;PASS;0;0;0;9
+mm_addr_test;1;;PASS;0;0;0;27
+mm_addr_test;2;+STALL;PASS;0;0;0;27
+mm_err_test;1;;PASS;0;0;0;64
+mm_err_test;2;+STALL;PASS;0;0;0;64
+mm_soft_reset_test;1;;PASS;0;0;0;38
+mm_soft_reset_test;2;+STALL;PASS;0;0;0;38
+mm_busy_wr_test;1;;PASS;0;0;0;12
+mm_busy_wr_test;2;+STALL;PASS;0;0;0;12
+mm_reset_test;1;;PASS;0;0;0;8
+mm_reset_test;2;+STALL;PASS;0;0;0;8
+mm_rand_full_test;1;;PASS;0;0;0;38
+mm_rand_full_test;2;+STALL;PASS;0;0;0;38
+mm_rand_full_test;3;;PASS;0;0;0;37
+mm_rand_full_test;4;+STALL;PASS;0;0;0;39
+mm_rand_test;1;;PASS;0;0;0;30
+mm_rand_test;2;;PASS;0;0;0;30
+mm_rand_test;3;;PASS;0;0;0;30
+mm_rand_test;4;;PASS;0;0;0;30
+mm_rand_test;5;;PASS;0;0;0;30
+mm_rand_test;42;+STALL;PASS;0;0;0;30
+mm_rand_test;777;+STALL;PASS;0;0;0;30
+mm_rand_test;1234;+STALL;PASS;0;0;0;30
+mm_rand_test;99999;+STALL;PASS;0;0;0;30
+mm_rand_test;20261213;+STALL;PASS;0;0;0;30
+mm_rand_test;184289908;;PASS;0;0;0;30
+mm_rand_test;95507373;;PASS;0;0;0;30
+mm_rand_test;713452749;;PASS;0;0;0;30
+mm_rand_test;1741022291;;PASS;0;0;0;30
+mm_rand_test;1743430773;;PASS;0;0;0;30
+
+Cobertura funcional (logs/cov/T2_PP1): 100.00% (280/280 bins)   meta = 100%   META ATINGIDA
+Bins descobertos (logs/cov/T2_PP1/func_uncovered.txt):
+Cobertura de codigo em top_tb.u_dut (logs/cov/T2_PP1), metas da decisao D6:
+  bloco                  93.36% (816/874)   meta >= 95%   (meta vale na uniao)
+  expressao              86.50% (173/200)   meta >= 90%   (meta vale na uniao)
+  estados de FSM        100.00% (55/55)   meta >= 100%   (meta vale na uniao)
+  transicoes de FSM      98.65% (73/74)   meta >= 90%   (meta vale na uniao)
+  toggle                 78.85% (7937/10066)   so reportado
+
+Resumo T2_PP1: 39 PASS, 0 FAIL
+
+================ T4_PP0
+Regressao UVM  T4_PP0  Mon Dec 14 01:39:05 PM -03 2026
+seeds novas (NEW_SEEDS=5): 184289908 95507373 713452749 1741022291 1743430773 
+teste;seed;plusargs;veredito;UVM_ERROR;UVM_FATAL;RTL_CHECK;jobs
+mm_smoke_test;1;;PASS;0;0;0;1
+mm_cases_test;1;;PASS;0;0;0;7
+mm_edge_dims_test;1;;PASS;0;0;0;21
+mm_edge_dims_test;2;+STALL;PASS;0;0;0;21
+mm_dim_cross_test;1;;PASS;0;0;0;36
+mm_dim_mn_test;1;;PASS;0;0;0;36
+mm_data_test;1;;PASS;0;0;0;21
+mm_wait_modes_test;1;;PASS;0;0;0;4
+mm_wait_modes_test;2;+STALL;PASS;0;0;0;4
+mm_golden_test;1;;PASS;0;0;0;9
+mm_addr_test;1;;PASS;0;0;0;27
+mm_addr_test;2;+STALL;PASS;0;0;0;27
+mm_err_test;1;;PASS;0;0;0;64
+mm_err_test;2;+STALL;PASS;0;0;0;64
+mm_soft_reset_test;1;;PASS;0;0;0;38
+mm_soft_reset_test;2;+STALL;PASS;0;0;0;38
+mm_busy_wr_test;1;;PASS;0;0;0;12
+mm_busy_wr_test;2;+STALL;PASS;0;0;0;12
+mm_reset_test;1;;PASS;0;0;0;8
+mm_reset_test;2;+STALL;PASS;0;0;0;8
+mm_rand_full_test;1;;PASS;0;0;0;36
+mm_rand_full_test;2;+STALL;PASS;0;0;0;40
+mm_rand_full_test;3;;PASS;0;0;0;40
+mm_rand_full_test;4;+STALL;PASS;0;0;0;39
+mm_rand_test;1;;PASS;0;0;0;30
+mm_rand_test;2;;PASS;0;0;0;30
+mm_rand_test;3;;PASS;0;0;0;30
+mm_rand_test;4;;PASS;0;0;0;30
+mm_rand_test;5;;PASS;0;0;0;30
+mm_rand_test;42;+STALL;PASS;0;0;0;30
+mm_rand_test;777;+STALL;PASS;0;0;0;30
+mm_rand_test;1234;+STALL;PASS;0;0;0;30
+mm_rand_test;99999;+STALL;PASS;0;0;0;30
+mm_rand_test;20261213;+STALL;PASS;0;0;0;30
+mm_rand_test;184289908;;PASS;0;0;0;30
+mm_rand_test;95507373;;PASS;0;0;0;30
+mm_rand_test;713452749;;PASS;0;0;0;30
+mm_rand_test;1741022291;;PASS;0;0;0;30
+mm_rand_test;1743430773;;PASS;0;0;0;30
+
+Cobertura funcional (logs/cov/T4_PP0): 100.00% (322/322 bins)   meta = 100%   META ATINGIDA
+Bins descobertos (logs/cov/T4_PP0/func_uncovered.txt):
+Cobertura de codigo em top_tb.u_dut (logs/cov/T4_PP0), metas da decisao D6:
+  bloco                  93.28% (889/953)   meta >= 95%   (meta vale na uniao)
+  expressao              85.86% (170/198)   meta >= 90%   (meta vale na uniao)
+  estados de FSM         98.18% (54/55)   meta >= 100%   (meta vale na uniao)
+  transicoes de FSM      95.95% (71/74)   meta >= 90%   (meta vale na uniao)
+  toggle                 82.19% (9790/11912)   so reportado
+
+Resumo T4_PP0: 39 PASS, 0 FAIL
+
+================ T4_PP1
+Regressao UVM  T4_PP1  Mon Dec 14 01:39:05 PM -03 2026
+seeds novas (NEW_SEEDS=5): 184289908 95507373 713452749 1741022291 1743430773 
+teste;seed;plusargs;veredito;UVM_ERROR;UVM_FATAL;RTL_CHECK;jobs
+mm_smoke_test;1;;PASS;0;0;0;1
+mm_cases_test;1;;PASS;0;0;0;7
+mm_edge_dims_test;1;;PASS;0;0;0;21
+mm_edge_dims_test;2;+STALL;PASS;0;0;0;21
+mm_dim_cross_test;1;;PASS;0;0;0;36
+mm_dim_mn_test;1;;PASS;0;0;0;36
+mm_data_test;1;;PASS;0;0;0;21
+mm_wait_modes_test;1;;PASS;0;0;0;4
+mm_wait_modes_test;2;+STALL;PASS;0;0;0;4
+mm_golden_test;1;;PASS;0;0;0;9
+mm_addr_test;1;;PASS;0;0;0;27
+mm_addr_test;2;+STALL;PASS;0;0;0;27
+mm_err_test;1;;PASS;0;0;0;64
+mm_err_test;2;+STALL;PASS;0;0;0;64
+mm_soft_reset_test;1;;PASS;0;0;0;38
+mm_soft_reset_test;2;+STALL;PASS;0;0;0;38
+mm_busy_wr_test;1;;PASS;0;0;0;12
+mm_busy_wr_test;2;+STALL;PASS;0;0;0;12
+mm_reset_test;1;;PASS;0;0;0;8
+mm_reset_test;2;+STALL;PASS;0;0;0;8
+mm_rand_full_test;1;;PASS;0;0;0;36
+mm_rand_full_test;2;+STALL;PASS;0;0;0;40
+mm_rand_full_test;3;;PASS;0;0;0;40
+mm_rand_full_test;4;+STALL;PASS;0;0;0;39
+mm_rand_test;1;;PASS;0;0;0;30
+mm_rand_test;2;;PASS;0;0;0;30
+mm_rand_test;3;;PASS;0;0;0;30
+mm_rand_test;4;;PASS;0;0;0;30
+mm_rand_test;5;;PASS;0;0;0;30
+mm_rand_test;42;+STALL;PASS;0;0;0;30
+mm_rand_test;777;+STALL;PASS;0;0;0;30
+mm_rand_test;1234;+STALL;PASS;0;0;0;30
+mm_rand_test;99999;+STALL;PASS;0;0;0;30
+mm_rand_test;20261213;+STALL;PASS;0;0;0;30
+mm_rand_test;184289908;;PASS;0;0;0;30
+mm_rand_test;95507373;;PASS;0;0;0;30
+mm_rand_test;713452749;;PASS;0;0;0;30
+mm_rand_test;1741022291;;PASS;0;0;0;30
+mm_rand_test;1743430773;;PASS;0;0;0;30
+
+Cobertura funcional (logs/cov/T4_PP1): 100.00% (322/322 bins)   meta = 100%   META ATINGIDA
+Bins descobertos (logs/cov/T4_PP1/func_uncovered.txt):
+Cobertura de codigo em top_tb.u_dut (logs/cov/T4_PP1), metas da decisao D6:
+  bloco                  93.87% (903/962)   meta >= 95%   (meta vale na uniao)
+  expressao              86.50% (173/200)   meta >= 90%   (meta vale na uniao)
+  estados de FSM        100.00% (55/55)   meta >= 100%   (meta vale na uniao)
+  transicoes de FSM      97.30% (72/74)   meta >= 90%   (meta vale na uniao)
+  toggle                 82.46% (9823/11912)   so reportado
+
+Resumo T4_PP1: 39 PASS, 0 FAIL
+
+================ T8_PP0
+Regressao UVM  T8_PP0  Mon Dec 14 01:39:05 PM -03 2026
+seeds novas (NEW_SEEDS=5): 184289908 95507373 713452749 1741022291 1743430773 
+teste;seed;plusargs;veredito;UVM_ERROR;UVM_FATAL;RTL_CHECK;jobs
+mm_smoke_test;1;;PASS;0;0;0;1
+mm_cases_test;1;;PASS;0;0;0;7
+mm_edge_dims_test;1;;PASS;0;0;0;21
+mm_edge_dims_test;2;+STALL;PASS;0;0;0;21
+mm_dim_cross_test;1;;PASS;0;0;0;36
+mm_dim_mn_test;1;;PASS;0;0;0;36
+mm_data_test;1;;PASS;0;0;0;21
+mm_wait_modes_test;1;;PASS;0;0;0;4
+mm_wait_modes_test;2;+STALL;PASS;0;0;0;4
+mm_golden_test;1;;PASS;0;0;0;9
+mm_addr_test;1;;PASS;0;0;0;27
+mm_addr_test;2;+STALL;PASS;0;0;0;27
+mm_err_test;1;;PASS;0;0;0;64
+mm_err_test;2;+STALL;PASS;0;0;0;64
+mm_soft_reset_test;1;;PASS;0;0;0;38
+mm_soft_reset_test;2;+STALL;PASS;0;0;0;38
+mm_busy_wr_test;1;;PASS;0;0;0;12
+mm_busy_wr_test;2;+STALL;PASS;0;0;0;12
+mm_reset_test;1;;PASS;0;0;0;9
+mm_reset_test;2;+STALL;PASS;0;0;0;9
+mm_rand_full_test;1;;PASS;0;0;0;37
+mm_rand_full_test;2;+STALL;PASS;0;0;0;37
+mm_rand_full_test;3;;PASS;0;0;0;38
+mm_rand_full_test;4;+STALL;PASS;0;0;0;34
+mm_rand_test;1;;PASS;0;0;0;30
+mm_rand_test;2;;PASS;0;0;0;30
+mm_rand_test;3;;PASS;0;0;0;30
+mm_rand_test;4;;PASS;0;0;0;30
+mm_rand_test;5;;PASS;0;0;0;30
+mm_rand_test;42;+STALL;PASS;0;0;0;30
+mm_rand_test;777;+STALL;PASS;0;0;0;30
+mm_rand_test;1234;+STALL;PASS;0;0;0;30
+mm_rand_test;99999;+STALL;PASS;0;0;0;30
+mm_rand_test;20261213;+STALL;PASS;0;0;0;30
+mm_rand_test;184289908;;PASS;0;0;0;30
+mm_rand_test;95507373;;PASS;0;0;0;30
+mm_rand_test;713452749;;PASS;0;0;0;30
+mm_rand_test;1741022291;;PASS;0;0;0;30
+mm_rand_test;1743430773;;PASS;0;0;0;30
+
+Cobertura funcional (logs/cov/T8_PP0): 99.70% (333/334 bins)   meta = 100%   META NAO ATINGIDA - LACUNAS ACEITAS (cov_accepted.txt)
+Bins descobertos (logs/cov/T8_PP0/func_uncovered.txt):
+cg_outcome                     98.44%, 98.15% (53/54)         159 (mm_coverage.sv) covergroup cg_outcome;         
+|--x_sr                        87.50% (7/8)                   173 (mm_coverage.sv) x_sr : cross cp_sr_result, cp_sr_delay; 
+| |--done,zero                 0.00% (0/1)                    173 (mm_coverage.sv) x_sr : cross cp_sr_result, cp_sr_delay; 
+Cobertura de codigo em top_tb.u_dut (logs/cov/T8_PP0), metas da decisao D6:
+  bloco                  95.12% (1188/1249)   meta >= 95%   (meta vale na uniao)
+  expressao              86.36% (171/198)   meta >= 90%   (meta vale na uniao)
+  estados de FSM         98.18% (54/55)   meta >= 100%   (meta vale na uniao)
+  transicoes de FSM      94.59% (70/74)   meta >= 90%   (meta vale na uniao)
+  toggle                 88.75% (16938/19086)   so reportado
+
+Resumo T8_PP0: 39 PASS, 0 FAIL
+
+================ T8_PP1
+Regressao UVM  T8_PP1  Mon Dec 14 01:39:05 PM -03 2026
+seeds novas (NEW_SEEDS=5): 184289908 95507373 713452749 1741022291 1743430773 
+teste;seed;plusargs;veredito;UVM_ERROR;UVM_FATAL;RTL_CHECK;jobs
+mm_smoke_test;1;;PASS;0;0;0;1
+mm_cases_test;1;;PASS;0;0;0;7
+mm_edge_dims_test;1;;PASS;0;0;0;21
+mm_edge_dims_test;2;+STALL;PASS;0;0;0;21
+mm_dim_cross_test;1;;PASS;0;0;0;36
+mm_dim_mn_test;1;;PASS;0;0;0;36
+mm_data_test;1;;PASS;0;0;0;21
+mm_wait_modes_test;1;;PASS;0;0;0;4
+mm_wait_modes_test;2;+STALL;PASS;0;0;0;4
+mm_golden_test;1;;PASS;0;0;0;9
+mm_addr_test;1;;PASS;0;0;0;27
+mm_addr_test;2;+STALL;PASS;0;0;0;27
+mm_err_test;1;;PASS;0;0;0;64
+mm_err_test;2;+STALL;PASS;0;0;0;64
+mm_soft_reset_test;1;;PASS;0;0;0;38
+mm_soft_reset_test;2;+STALL;PASS;0;0;0;38
+mm_busy_wr_test;1;;PASS;0;0;0;12
+mm_busy_wr_test;2;+STALL;PASS;0;0;0;12
+mm_reset_test;1;;PASS;0;0;0;9
+mm_reset_test;2;+STALL;PASS;0;0;0;9
+mm_rand_full_test;1;;PASS;0;0;0;38
+mm_rand_full_test;2;+STALL;PASS;0;0;0;37
+mm_rand_full_test;3;;PASS;0;0;0;38
+mm_rand_full_test;4;+STALL;PASS;0;0;0;34
+mm_rand_test;1;;PASS;0;0;0;30
+mm_rand_test;2;;PASS;0;0;0;30
+mm_rand_test;3;;PASS;0;0;0;30
+mm_rand_test;4;;PASS;0;0;0;30
+mm_rand_test;5;;PASS;0;0;0;30
+mm_rand_test;42;+STALL;PASS;0;0;0;30
+mm_rand_test;777;+STALL;PASS;0;0;0;30
+mm_rand_test;1234;+STALL;PASS;0;0;0;30
+mm_rand_test;99999;+STALL;PASS;0;0;0;30
+mm_rand_test;20261213;+STALL;PASS;0;0;0;30
+mm_rand_test;184289908;;PASS;0;0;0;30
+mm_rand_test;95507373;;PASS;0;0;0;30
+mm_rand_test;713452749;;PASS;0;0;0;30
+mm_rand_test;1741022291;;PASS;0;0;0;30
+mm_rand_test;1743430773;;PASS;0;0;0;30
+
+Cobertura funcional (logs/cov/T8_PP1): 99.70% (333/334 bins)   meta = 100%   META NAO ATINGIDA - LACUNAS ACEITAS (cov_accepted.txt)
+Bins descobertos (logs/cov/T8_PP1/func_uncovered.txt):
+cg_outcome                     98.44%, 98.15% (53/54)         159 (mm_coverage.sv) covergroup cg_outcome;         
+|--x_sr                        87.50% (7/8)                   173 (mm_coverage.sv) x_sr : cross cp_sr_result, cp_sr_delay; 
+| |--done,zero                 0.00% (0/1)                    173 (mm_coverage.sv) x_sr : cross cp_sr_result, cp_sr_delay; 
+Cobertura de codigo em top_tb.u_dut (logs/cov/T8_PP1), metas da decisao D6:
+  bloco                  95.63% (1203/1258)   meta >= 95%   (meta vale na uniao)
+  expressao              87.00% (174/200)   meta >= 90%   (meta vale na uniao)
+  estados de FSM        100.00% (55/55)   meta >= 100%   (meta vale na uniao)
+  transicoes de FSM      97.30% (72/74)   meta >= 90%   (meta vale na uniao)
+  toggle                 88.94% (16976/19086)   so reportado
+
+Resumo T8_PP1: 39 PASS, 0 FAIL
+
+================ uniao das 6 configuracoes
+Cobertura de codigo em top_tb.u_dut (logs/cov/union), metas da decisao D6:
+  bloco                  95.79% (1205/1258)   meta >= 95%   META ATINGIDA
+  expressao              87.50% (175/200)   meta >= 90%   META NAO ATINGIDA - LACUNAS ACEITAS (cov_accepted.txt)
+  estados de FSM        100.00% (55/55)   meta >= 100%   META ATINGIDA
+  transicoes de FSM      98.65% (73/74)   meta >= 90%   META ATINGIDA
+  toggle                 89.67% (17114/19086)   so reportado
+Cobertura funcional (logs/cov/union): 100.00% (280/280 bins)   meta = 100%   META ATINGIDA
+
+Resumo global: 234 PASS, 0 FAIL (0 com RTL CHECK FAIL); funcional atingida ou com lacunas aceitas em 6 de 6 configuracoes; metas de codigo: ATINGIDAS

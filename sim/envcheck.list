@@ -1,0 +1,24 @@
+# Autotestes do ambiente UVM (plano de verificacao, secao 13.3; WP8, D12)
+# Cada linha coloca um defeito so no ambiente (define ENV_CHECK) ou so no
+# firmware (variante do fwcheck.py) e diz o que o ambiente tem de acusar.
+# Rodado por make envcheck (envcheck.sh), sempre em T=4, PP=1.
+#
+# nome;ENV_CHECK;firmware;teste;plusargs;mensagens esperadas (separadas por +; !MSG = nao pode aparecer);veredito esperado
+#
+# checagens novas do WP1-WP4
+x;X;;mm_smoke_test;;SB_X;FAIL
+assert;ASSERT;;mm_smoke_test;;RTL_ASSERT+RTL CHECK FAIL;FAIL
+axi;AXI;;mm_smoke_test;;AXI_PROTO+RTL CHECK FAIL;FAIL
+order;ORDER;;mm_smoke_test;;SB_ORDER+!SB_C;FAIL
+cycles;0;;mm_smoke_test;+CYC_BOUND_SCALE=0;SB_CYCLES;FAIL
+short_m;0;fw_short_m;mm_smoke_test;;SB_C_UNWRITTEN;FAIL
+write_out;0;fw_write_out;mm_smoke_test;;SB_MEM;FAIL
+shift_c;0;fw_shift_c;mm_smoke_test;;SB_MEM+SB_C_UNWRITTEN;FAIL
+scratch;0;fw_scratch2;mm_wait_modes_test;;SB_SCRATCH;FAIL
+busy_rb;0;fw_bad_rb;mm_busy_wr_test;;SB_BUSY;FAIL
+w1c_err;0;fw_no_w1c_err;mm_err_test;;SB_STS;FAIL
+halt;0;fw_no_halt;mm_smoke_test;;TEST_HALT;FAIL
+# checagens anteriores (plano 13.2), mantidas
+write_c;0;fw_write_c;mm_smoke_test;;SB_C;FAIL
+no_end;0;fw_no_end;mm_smoke_test;+JOB_TIMEOUT=20000;DRV_TIMEOUT;FAIL
+dmem_a;1;;mm_smoke_test;;;PASS
