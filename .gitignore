@@ -38,6 +38,9 @@ sim/cov_work/
 sim/logs/*.txt
 sim/waves.shm/
 sim/*.key
+sim/cov_merged/
+sim/logs/*/
+sim/logs/*.out
 
 # Saida padrao do Icarus e grafo local do graphify
 a.out
