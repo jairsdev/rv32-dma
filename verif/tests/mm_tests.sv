@@ -68,7 +68,8 @@ class mm_wait_modes_test extends mm_base_test;
     endtask
 endclass
 
-// Aleatorio reprodutivel pela semente (-svseed), NUM_JOBS jobs
+// Aleatorio reprodutivel pela semente (-svseed), NUM_JOBS jobs, dimensoes ate 64
+// e enderecos aleatorios (LIM-12, LIM-18)
 class mm_rand_test extends mm_base_test;
     `uvm_component_utils(mm_rand_test)
     function new(string name, uvm_component parent); super.new(name, parent); endfunction
@@ -76,6 +77,78 @@ class mm_rand_test extends mm_base_test;
         mm_rand_seq s = mm_rand_seq::type_id::create("rand");
         s.num_jobs = num_jobs;
         `uvm_info("TEST", $sformatf("mm_rand_test: %0d jobs, seed %0d", num_jobs, seed), UVM_LOW)
+        s.start(env.agent.sqr);
+    endtask
+endclass
+
+// Pares de categoria M x N com K variado (LIM-21)
+class mm_dim_mn_test extends mm_base_test;
+    `uvm_component_utils(mm_dim_mn_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task main_seq();
+        mm_dim_mn_seq s = mm_dim_mn_seq::type_id::create("dim_mn");
+        s.start(env.agent.sqr);
+    endtask
+endclass
+
+// Mapa de enderecos (LIM-12, CEN-10): limites da DMEM, contiguidade, 4 KiB, aleatorio
+class mm_addr_test extends mm_base_test;
+    `uvm_component_utils(mm_addr_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task main_seq();
+        mm_addr_seq s = mm_addr_seq::type_id::create("addr");
+        s.start(env.agent.sqr);
+    endtask
+endclass
+
+// Erros ERR_CODE 1-4 e prioridades, cada um seguido de um job valido (CEN-01..04, 06)
+class mm_err_test extends mm_base_test;
+    `uvm_component_utils(mm_err_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task main_seq();
+        mm_err_seq s = mm_err_seq::type_id::create("err");
+        s.start(env.agent.sqr);
+    endtask
+endclass
+
+// SOFT_RESET em varios instantes (CEN-07)
+class mm_soft_reset_test extends mm_base_test;
+    `uvm_component_utils(mm_soft_reset_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task main_seq();
+        mm_soft_reset_seq s = mm_soft_reset_seq::type_id::create("soft_reset");
+        s.start(env.agent.sqr);
+    endtask
+endclass
+
+// Escritas em ADDR_A, DIM_M e START com BUSY = 1 (CEN-08)
+class mm_busy_wr_test extends mm_base_test;
+    `uvm_component_utils(mm_busy_wr_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task main_seq();
+        mm_busy_wr_seq s = mm_busy_wr_seq::type_id::create("busy_wr");
+        s.start(env.agent.sqr);
+    endtask
+endclass
+
+// Reset no meio do job e entre jobs (CEN-09, LIM-15)
+class mm_reset_test extends mm_base_test;
+    `uvm_component_utils(mm_reset_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task main_seq();
+        mm_reset_seq s = mm_reset_seq::type_id::create("reset");
+        s.start(env.agent.sqr);
+    endtask
+endclass
+
+// Aleatorio com todos os desfechos (OK, erros, aborto, BUSY_WR, resets), NUM_JOBS jobs
+class mm_rand_full_test extends mm_base_test;
+    `uvm_component_utils(mm_rand_full_test)
+    function new(string name, uvm_component parent); super.new(name, parent); endfunction
+    task main_seq();
+        mm_rand_full_seq s = mm_rand_full_seq::type_id::create("rand_full");
+        s.num_jobs = num_jobs;
+        `uvm_info("TEST", $sformatf("mm_rand_full_test: %0d jobs, seed %0d", num_jobs, seed), UVM_LOW)
         s.start(env.agent.sqr);
     endtask
 endclass
