@@ -80,7 +80,7 @@ class mm_scoreboard extends uvm_scoreboard;
             return;
         end
 
-        // ---- desfecho (plano 11.2)
+        // desfecho (plano 11.2)
         oc    = o.obs_outcome();
         oc_ok = (oc == x.exp_outcome) || (x.exp_abort_ok && oc == OC_ABORT);
         if (!oc_ok) begin
@@ -98,7 +98,7 @@ class mm_scoreboard extends uvm_scoreboard;
             errs++;
         end
 
-        // ---- C (so no job OK; no erro e no aborto C fica indefinida, MAS 13.2)
+        // C (so no job OK; no erro e no aborto C fica indefinida, MAS 13.2)
         if (oc == OC_OK) begin
             if (!x.exp_c_valid || o.c.size() != x.c.size() || (o.c.size() > 0 && o.c[0].size() != x.c[0].size())) begin
                 `uvm_error("SB_C", $sformatf("job %0d: OK sem C esperado ou com dimensoes diferentes", o.job_id))
@@ -125,14 +125,14 @@ class mm_scoreboard extends uvm_scoreboard;
             end
         end
 
-        // ---- X/Z (LIM-03)
+        // X/Z (LIM-03)
         if (o.x_a || o.x_b || o.x_c || o.x_mb || o.x_any) begin
             `uvm_error("SB_X", $sformatf("job %0d: X/Z em A=%0d B=%0d C=%0d caixa=%0d palavras da DMEM=%0d",
                                          o.job_id, o.x_a, o.x_b, o.x_c, o.x_mb, o.x_any))
             errs++;
         end
 
-        // ---- escritas na DMEM (LIM-04)
+        // escritas na DMEM (LIM-04)
         begin
             int unsigned nbad = 0;
             foreach (o.mem_diff[i]) begin
@@ -157,7 +157,7 @@ class mm_scoreboard extends uvm_scoreboard;
             errs++;
         end
 
-        // ---- registros do DMA
+        // registros do DMA
         if (o.info != x.info) begin
             `uvm_error("SB_INFO", $sformatf("job %0d: INFO=%08h, esperado %08h", o.job_id, o.info, x.info))
             errs++;
@@ -183,7 +183,7 @@ class mm_scoreboard extends uvm_scoreboard;
             end
         end
 
-        // ---- espera do firmware (D8). Ordem do firmware: SOFT_RESET, CONTEND, IRQ, polling.
+        // espera do firmware (D8). Ordem do firmware: SOFT_RESET, CONTEND, IRQ, polling.
         // No wfi o MB_WAIT_COUNT so e registrado: 0 e legitimo (DONE antes do 1o wfi).
         if (((f & F_SOFT_RESET) || (f & F_CONTEND) || !(f & F_IRQ)) && o.wait_count == 0) begin
             `uvm_error("SB_WAIT", $sformatf("job %0d: MB_WAIT_COUNT = 0 com flags=%0h", o.job_id, f))
@@ -199,7 +199,7 @@ class mm_scoreboard extends uvm_scoreboard;
             end
         end
 
-        // ---- F_BUSY_WR (CEN-08): BUSY = 1 e as escritas ignoradas
+        // F_BUSY_WR (CEN-08): BUSY = 1 e as escritas ignoradas
         if (f & F_BUSY_WR) begin
             if (o.busy_status[0] != 1'b1 || o.rb_addr_a != o.addr_a || o.rb_dim_m != o.m) begin
                 `uvm_error("SB_BUSY", $sformatf("job %0d: STATUS com BUSY_WR=%02h, ADDR_A lido=%08h (caixa %08h), DIM_M lido=%0d (caixa %0d)",
@@ -212,7 +212,7 @@ class mm_scoreboard extends uvm_scoreboard;
             errs++;
         end
 
-        // ---- pinos
+        // pinos
         if (o.halt_at_end) begin
             `uvm_error("SB_HALT", $sformatf("job %0d: halt = 1 no fim do job", o.job_id))
             errs++;

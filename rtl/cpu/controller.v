@@ -1,4 +1,5 @@
 `timescale 1ns/1ps
+`default_nettype none
 
 // Controle multiciclo da CPU RV32I.
 // FSM: FETCH -> DECODE -> EXEC -> MEM -> WB, mais WAIT (wfi) e HALT.
@@ -151,3 +152,5 @@ module controller (
     end
 
 endmodule
+
+`default_nettype wire

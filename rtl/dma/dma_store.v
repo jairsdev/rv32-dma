@@ -55,9 +55,7 @@ module dma_store #(
     input  wire          wr_done
 );
 
-    // -----------------------------------------------------------------
     // Constantes
-    // -----------------------------------------------------------------
     localparam [2:0] S_IDLE      = 3'd0,
                      S_WAIT_C    = 3'd1,
                      S_ROW       = 3'd2,
@@ -68,9 +66,7 @@ module dma_store #(
     localparam [IW-1:0] LAST_ROW = ARRAY_SIZE - 1;
     localparam [15:0]   T16      = ARRAY_SIZE;
 
-    // -----------------------------------------------------------------
     // Registradores
-    // -----------------------------------------------------------------
     reg [2:0]    state_q, state_d;
     reg [15:0]   i0s_q, j0s_q;      // tile sendo gravado
     reg [IW-1:0] r_q;               // linha do tile
@@ -79,9 +75,7 @@ module dma_store #(
     reg [CW-1:0] issued_q;          // linhas entregues ao motor neste tile
     reg [CW-1:0] rows_done_q;       // linhas com B recebido neste tile
 
-    // -----------------------------------------------------------------
     // Logica combinacional de apoio
-    // -----------------------------------------------------------------
     wire [CW-1:0] m_rows;     // linhas validas do tile: min(T, M - i0s)
     wire [CW-1:0] n_words;    // palavras validas por linha: min(T, N - j0s)
 
@@ -104,9 +98,7 @@ module dma_store #(
 
     wire [31:0]   tile_step_c = {14'd0, stride_c} << IW;   // T * STRIDE_C
 
-    // -----------------------------------------------------------------
     // Proximo estado e strobes de acao
-    // -----------------------------------------------------------------
     reg op_init;        // comeco da operacao
     reg tile_init;      // comeco da gravacao de um tile
     reg row_fire;       // linha aceita pelo motor
@@ -172,9 +164,7 @@ module dma_store #(
         else        state_q <= state_d;
     end
 
-    // -----------------------------------------------------------------
     // Datapath: tile corrente e base da linha de tiles
-    // -----------------------------------------------------------------
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             i0s_q    <= 16'd0;
@@ -224,9 +214,7 @@ module dma_store #(
             rows_done_q <= rows_done_q + 1'b1;
     end
 
-    // -----------------------------------------------------------------
     // Saidas
-    // -----------------------------------------------------------------
     assign wr_cmd_valid  = (state_q == S_ROW) & ~stop & row_in;
     assign wr_cmd_addr   = ptr_c_q;
     assign wr_cmd_nwords = n_words;

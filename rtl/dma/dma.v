@@ -35,9 +35,7 @@ module dma #(
     // Interrupcao: STATUS.DONE & CTRL.IRQ_EN (nivel)
     output wire                 irq,
 
-    // ---------------------------------------------------------------
     // Slave S1 - registradores (AXI4, perfil MAS secao 4)
-    // ---------------------------------------------------------------
     input  wire [S_ID_W-1:0]    s_awid,
     input  wire [ADDR_W-1:0]    s_awaddr,
     input  wire [7:0]           s_awlen,
@@ -68,9 +66,7 @@ module dma #(
     output wire                 s_rvalid,
     input  wire                 s_rready,
 
-    // ---------------------------------------------------------------
     // Master M1 - acesso a DMEM (AXI4, perfil MAS secao 4)
-    // ---------------------------------------------------------------
     output wire [ID_W-1:0]      m_awid,
     output wire [ADDR_W-1:0]    m_awaddr,
     output wire [7:0]           m_awlen,
@@ -107,9 +103,7 @@ module dma #(
     input  wire                 m_rvalid,
     output wire                 m_rready,
 
-    // ---------------------------------------------------------------
     // Sideband com o acelerador (MAS secao 11)
-    // ---------------------------------------------------------------
     output wire                 buf_a_we,
     output wire                 buf_b_we,
     output wire                 buf_bank,
@@ -136,9 +130,7 @@ module dma #(
     // m_bid e m_rid: com 1 transacao por direcao e ID fixo as respostas
     // chegam em ordem (MAS 4.3 regra 5); nao precisam ser conferidos.
 
-    // =================================================================
     // Fios internos
-    // =================================================================
     wire        acc_busy = busy;
 
     // dma_regs <-> dma_ctrl
@@ -182,9 +174,7 @@ module dma #(
     wire          rd_cmd_hs = rd_cmd_valid & rd_cmd_ready;
     wire          wr_cmd_hs = wr_cmd_valid & wr_cmd_ready;
 
-    // =================================================================
     // Banco de registradores
-    // =================================================================
     dma_regs #(
         .ARRAY_SIZE (ARRAY_SIZE),
         .PINGPONG   (PINGPONG),
@@ -239,9 +229,7 @@ module dma #(
         .irq           (irq)
     );
 
-    // =================================================================
     // FSM principal
-    // =================================================================
     dma_ctrl #(
         .ARRAY_SIZE (ARRAY_SIZE)
     ) u_ctrl (
@@ -279,9 +267,7 @@ module dma #(
         .last_k0     (last_k0)
     );
 
-    // =================================================================
     // Estado dos bancos
-    // =================================================================
     dma_bank_ctrl #(
         .PINGPONG (PINGPONG)
     ) u_bank_ctrl (
@@ -305,9 +291,7 @@ module dma #(
         .bank_state_flat (bank_state_flat)
     );
 
-    // =================================================================
     // Produtor de blocos
-    // =================================================================
     dma_load #(
         .ARRAY_SIZE (ARRAY_SIZE),
         .PINGPONG   (PINGPONG)
@@ -347,9 +331,7 @@ module dma #(
         .rd_idle       (rd_idle)
     );
 
-    // =================================================================
     // Disparo dos tiles
-    // =================================================================
     dma_compute u_compute (
         .clk          (clk),
         .rst_n        (rst_n),
@@ -371,9 +353,7 @@ module dma #(
         .last_k       (last_k)
     );
 
-    // =================================================================
     // Gravacao de C
-    // =================================================================
     dma_store #(
         .ARRAY_SIZE (ARRAY_SIZE)
     ) u_store (
@@ -400,9 +380,7 @@ module dma #(
         .wr_done       (wr_done)
     );
 
-    // =================================================================
     // Motor de leitura (AR/R -> buffers)
-    // =================================================================
     dma_rd_engine #(
         .ARRAY_SIZE (ARRAY_SIZE),
         .MAX_BURST  (MAX_BURST)
@@ -437,9 +415,7 @@ module dma #(
         .buf_wdata     (buf_wdata)
     );
 
-    // =================================================================
     // Motor de escrita (banco C -> AW/W/B)
-    // =================================================================
     dma_wr_engine #(
         .ARRAY_SIZE (ARRAY_SIZE),
         .MAX_BURST  (MAX_BURST)
@@ -473,9 +449,7 @@ module dma #(
         .c_rdata       (c_rdata)
     );
 
-    // =================================================================
     // Campos fixos do perfil AXI4 (MAS 4.2)
-    // =================================================================
     assign m_arid    = {ID_W{1'b0}};
     assign m_arsize  = `AXI_SIZE_4B;
     assign m_arburst = `AXI_BURST_INCR;
@@ -490,9 +464,7 @@ module dma #(
     assign m_awcache = 4'b0000;
     assign m_awprot  = 3'b000;
 
-    // =================================================================
     // Assercoes H1-H6
-    // =================================================================
 `ifdef DMA_ASSERT
     dma_assert #(
         .PINGPONG (PINGPONG)

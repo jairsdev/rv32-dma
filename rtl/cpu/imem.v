@@ -1,4 +1,5 @@
 `timescale 1ns/1ps
+`default_nettype none
 
 // Memoria de instrucoes local da CPU (README, secoes 1 e 3.1): SRAM de 64 KiB
 // em 0x0000_0000, lida so pela Porta I e carregada por $readmemh.
@@ -42,3 +43,5 @@ module imem #(
     end
 
 endmodule
+
+`default_nettype wire

@@ -1,4 +1,5 @@
 `timescale 1ns/1ps
+`default_nettype none
 module ALU (a, b, ALUControl, result, branch_taken);
   input  wire [31:0] a, b;
   input  wire [3:0]  ALUControl;
@@ -49,3 +50,5 @@ module ALU (a, b, ALUControl, result, branch_taken);
   end
 
 endmodule
+
+`default_nettype wire

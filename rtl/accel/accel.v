@@ -1,4 +1,5 @@
 `timescale 1ns/1ps
+`default_nettype none
 
 module accel #(
     parameter ARRAY_SIZE = 4,
@@ -290,3 +291,5 @@ module accel #(
     end
 
 endmodule
+
+`default_nettype wire

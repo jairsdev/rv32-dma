@@ -1,14 +1,4 @@
 #!/usr/bin/env bash
-# Roda os testes da CPU no Cadence Xcelium (xrun).
-#
-#   scripts/run_cpu_tests.sh                   todos os testes da CPU
-#   scripts/run_cpu_tests.sh tb_cpu tb_imem    so os testbenches indicados
-#   WAVES=1 scripts/run_cpu_tests.sh ...       tambem grava as formas de onda (SHM)
-#
-# Cada programa de tb/unit_cpu/programs/ roda duas vezes no tb_cpu: com latencia
-# minima nas portas e com latencia aleatoria (ILAT/DLAT).
-# Logs e formas de onda: build/cpu/<teste>.log e build/cpu/<teste>.shm
-# Abrir no SimVision:    SHM=build/cpu/<teste>.shm simvision -input scripts/simvision_cpu.tcl
 set -u
 RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="$RAIZ/build/cpu"

@@ -44,7 +44,7 @@ class mm_coverage extends uvm_subscriber #(mm_obs_item);
     int unsigned    contention;
     int unsigned    n_samples = 0, n_ok_samples = 0;
 
-    // ------------------------------------------------------------ cg_dims
+    // cg_dims
     covergroup cg_dims (int unsigned tt);
         option.per_instance = 1;
         option.name = "cg_dims";
@@ -91,7 +91,7 @@ class mm_coverage extends uvm_subscriber #(mm_obs_item);
         x_rem_edge      : cross cp_m_exact, cp_n_exact, cp_k_exact;
     endgroup
 
-    // ------------------------------------------------------------ cg_data
+    // cg_data
     covergroup cg_data;
         option.per_instance = 1;
         option.name = "cg_data";
@@ -113,7 +113,7 @@ class mm_coverage extends uvm_subscriber #(mm_obs_item);
         x_kind_kblocks : cross cp_data_kind, cp_kblocks;
     endgroup
 
-    // ------------------------------------------------------------ cg_mode
+    // cg_mode
     // LIM-22: o irq visto e uma consequencia das flags (o scoreboard confere em
     // todo job), entao nao e cobertura; no lugar entra o numero de wfi
     // executados (MB_WAIT_COUNT no modo wfi), observavel e independente das flags.
@@ -139,7 +139,7 @@ class mm_coverage extends uvm_subscriber #(mm_obs_item);
         x_flags_tiles : cross cp_flags, cp_tiles;
     endgroup
 
-    // ------------------------------------------------------------ cg_addr (LIM-12, CEN-10)
+    // cg_addr (LIM-12, CEN-10)
     covergroup cg_addr;
         option.per_instance = 1;
         option.name = "cg_addr";
@@ -155,7 +155,7 @@ class mm_coverage extends uvm_subscriber #(mm_obs_item);
         cp_c_at_end : coverpoint c_at_end { bins sim = {1}; }
     endgroup
 
-    // ------------------------------------------------------------ cg_outcome (CEN-01..04, 06..08)
+    // cg_outcome (CEN-01..04, 06..08)
     covergroup cg_outcome;
         option.per_instance = 1;
         option.name = "cg_outcome";
@@ -179,7 +179,7 @@ class mm_coverage extends uvm_subscriber #(mm_obs_item);
         }
     endgroup
 
-    // ------------------------------------------------------------ cg_seq (estado residual, U4)
+    // cg_seq (estado residual, U4)
     covergroup cg_seq;
         option.per_instance = 1;
         option.name = "cg_seq";
@@ -191,7 +191,7 @@ class mm_coverage extends uvm_subscriber #(mm_obs_item);
         }
     endgroup
 
-    // ------------------------------------------------------------ cg_bus (LIM-05, CEN-12)
+    // cg_bus (LIM-05, CEN-12)
     covergroup cg_bus;
         option.per_instance = 1;
         option.name = "cg_bus";

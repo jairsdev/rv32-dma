@@ -48,9 +48,7 @@ module dma_compute (
 
     reg [2:0] state_q, state_d;
 
-    // -----------------------------------------------------------------
     // Proximo estado (ordem dos ifs = prioridade do MAS)
-    // -----------------------------------------------------------------
     always @(*) begin
         state_d = state_q;
         case (state_q)
@@ -92,9 +90,7 @@ module dma_compute (
         else        state_q <= state_d;
     end
 
-    // -----------------------------------------------------------------
     // Saidas (Moore)
-    // -----------------------------------------------------------------
     assign tile_start  = (state_q == C_START);
     assign tile_bank   = cp_ptr;
     assign first_k     = cp_first_k;

@@ -1,8 +1,9 @@
 `timescale 1ns/1ps
+`default_nettype none
 module alu_controller (
-    input      [1:0] ALU_Op,
-    input      [2:0] funct3,
-    input      [6:0] funct7,
+    input wire      [1:0] ALU_Op,
+    input wire      [2:0] funct3,
+    input wire      [6:0] funct7,
     output reg [3:0] ALU_Control
 );
     // Mesma codificação da ULA (rtl/alu.v): tipo R/I usa {funct7[5], funct3}
@@ -40,3 +41,5 @@ module alu_controller (
         endcase
     end
 endmodule
+
+`default_nettype wire

@@ -33,7 +33,7 @@ module axi_xbar #(
     input  wire                 clk,
     input  wire                 rst_n,
 
-    // ---------------------------------------------------------------- M0
+    // M0
     input  wire [ID_W-1:0]      m0_awid,
     input  wire [ADDR_W-1:0]    m0_awaddr,
     input  wire [7:0]           m0_awlen,
@@ -64,7 +64,7 @@ module axi_xbar #(
     output wire                 m0_rvalid,
     input  wire                 m0_rready,
 
-    // ---------------------------------------------------------------- M1
+    // M1
     input  wire [ID_W-1:0]      m1_awid,
     input  wire [ADDR_W-1:0]    m1_awaddr,
     input  wire [7:0]           m1_awlen,
@@ -95,7 +95,7 @@ module axi_xbar #(
     output wire                 m1_rvalid,
     input  wire                 m1_rready,
 
-    // ---------------------------------------------------------------- S0
+    // S0
     output wire [S_ID_W-1:0]    s0_awid,
     output wire [ADDR_W-1:0]    s0_awaddr,
     output wire [7:0]           s0_awlen,
@@ -126,7 +126,7 @@ module axi_xbar #(
     input  wire                 s0_rvalid,
     output wire                 s0_rready,
 
-    // ---------------------------------------------------------------- S1
+    // S1
     output wire [S_ID_W-1:0]    s1_awid,
     output wire [ADDR_W-1:0]    s1_awaddr,
     output wire [7:0]           s1_awlen,
@@ -163,7 +163,7 @@ module axi_xbar #(
     localparam       SD = 2;
 
     // Decodificacao: 0 = S0, 1 = S1, 2 = slave padrao
-    function [1:0] dec;
+    function automatic [1:0] dec;
         input [ADDR_W-1:0] addr;
         begin
             case (addr[ADDR_W-1:ADDR_W-4])
@@ -184,9 +184,7 @@ module axi_xbar #(
     wire [NS-1:0] sl_arvalid, sl_rready, sl_awvalid, sl_wvalid, sl_bready;
     wire [NS-1:0] sl_wl;   // WLAST visto em cada slave
 
-    // =================================================================
     // Arbitros: estado por slave
-    // =================================================================
     reg [NS-1:0] r_busy, r_own, r_last, r_ar_done;   // leitura
     reg [NS-1:0] w_busy, w_own, w_last, w_aw_done, w_w_done;  // escrita
 
@@ -209,7 +207,7 @@ module axi_xbar #(
             w_busy <= 0; w_own <= 0; w_last <= {NS{1'b1}}; w_aw_done <= 0; w_w_done <= 0;
         end else begin
             for (s = 0; s < NS; s = s + 1) begin
-                // ---------------- leitura
+                // leitura
                 if (!r_busy[s]) begin
                     // ARB_IDLE: round-robin (vez de quem nao foi o ultimo)
                     if (rq0[s] || rq1[s]) begin
@@ -231,7 +229,7 @@ module axi_xbar #(
                         r_busy[s] <= 1'b0;
                 end
 
-                // ---------------- escrita
+                // escrita
                 if (!w_busy[s]) begin
                     if (wq0[s] || wq1[s]) begin
                         w_busy[s]    <= 1'b1;
@@ -258,9 +256,7 @@ module axi_xbar #(
         end
     end
 
-    // =================================================================
     // Caminho master -> slave (AR, AW, W) e prontidao das respostas
-    // =================================================================
 
     // payload que vai para cada slave: o do master dono da grant
     wire [ADDR_W-1:0]   sl_araddr [0:NS-1];
@@ -302,7 +298,7 @@ module axi_xbar #(
         end
     endgenerate
 
-    // ---------------------------------------------------------------- S0
+    // S0
     assign s0_arvalid = sl_arvalid[0];
     assign s0_araddr  = sl_araddr[0];
     assign s0_arlen   = sl_arlen[0];
@@ -322,7 +318,7 @@ module axi_xbar #(
     assign s0_wlast   = sl_wl[0];
     assign s0_bready  = sl_bready[0];
 
-    // ---------------------------------------------------------------- S1
+    // S1
     assign s1_arvalid = sl_arvalid[1];
     assign s1_araddr  = sl_araddr[1];
     assign s1_arlen   = sl_arlen[1];
@@ -342,9 +338,7 @@ module axi_xbar #(
     assign s1_wlast   = sl_wl[1];
     assign s1_bready  = sl_bready[1];
 
-    // =================================================================
     // Slave padrao (indice 2): DECERR com o burst inteiro
-    // =================================================================
     reg              ds_r_act;               // entregando os beats de R
     reg [7:0]        ds_r_cnt, ds_r_len;
     reg [S_ID_W-1:0] ds_r_id;
@@ -391,9 +385,7 @@ module axi_xbar #(
         end
     end
 
-    // =================================================================
     // Caminho slave -> master (prontidao de AR/AW/W e respostas R/B)
-    // =================================================================
     assign sl_arready[0] = s0_arready;  assign sl_arready[1] = s1_arready;
     assign sl_rvalid[0]  = s0_rvalid;   assign sl_rvalid[1]  = s1_rvalid;
     assign sl_rlast[0]   = s0_rlast;    assign sl_rlast[1]   = s1_rlast;

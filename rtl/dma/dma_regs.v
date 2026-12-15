@@ -93,9 +93,7 @@ module dma_regs #(
 
     localparam [3:0] VERSION = 4'd2;
 
-    // -----------------------------------------------------------------
     // Interface AXI4 -> barramento interno
-    // -----------------------------------------------------------------
     wire              reg_wr_en;
     wire [9:0]        reg_wr_addr;
     wire [DATA_W-1:0] reg_wr_data;
@@ -147,9 +145,7 @@ module dma_regs #(
         .reg_rd_data (reg_rd_data)
     );
 
-    // -----------------------------------------------------------------
     // Registradores
-    // -----------------------------------------------------------------
     reg        irq_en_q;
     reg        done_q;
     reg        error_q;
@@ -173,7 +169,7 @@ module dma_regs #(
     wire start_w      = wr_ctrl & reg_wr_data[0] & ~reg_wr_data[2] & ~locked;
 
     // Escrita de 32 bits respeitando WSTRB
-    function [31:0] apply_strb;
+    function automatic [31:0] apply_strb;
         input [31:0] old_val;
         input [31:0] new_val;
         input [3:0]  strb;
@@ -264,9 +260,7 @@ module dma_regs #(
         end
     end
 
-    // -----------------------------------------------------------------
     // Leitura (combinacional; o axi_if amostra no handshake de AR)
-    // -----------------------------------------------------------------
     localparam [7:0] T8 = ARRAY_SIZE;
     localparam       PP = (PINGPONG != 0) ? 1'b1 : 1'b0;
 
@@ -287,9 +281,7 @@ module dma_regs #(
         endcase
     end
 
-    // -----------------------------------------------------------------
     // Saidas
-    // -----------------------------------------------------------------
     assign start      = start_q;
     assign soft_reset = soft_reset_q;
     assign addr_a     = addr_a_q;

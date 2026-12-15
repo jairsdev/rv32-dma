@@ -33,9 +33,7 @@ module top #(
     localparam WPR = (ARRAY_SIZE + 3) / 4;
     localparam WW  = (WPR > 1) ? $clog2(WPR) : 1;
 
-    // =================================================================
     // CPU e IMEM
-    // =================================================================
     wire        i_valid, i_ready;
     wire [31:0] i_addr, i_rdata;
     wire        d_valid, d_ready;
@@ -55,11 +53,9 @@ module top #(
         .i_valid(i_valid), .i_addr(i_addr), .i_ready(i_ready), .i_rdata(i_rdata)
     );
 
-    // =================================================================
     // Barramento AXI4
     //   m0_* : adapter <-> xbar      m1_* : DMA (master) <-> xbar
     //   s0_* : xbar <-> axi_mem_ctrl s1_* : xbar <-> DMA (registradores)
-    // =================================================================
     // M0
     wire [0:0]  m0_awid, m0_bid, m0_arid, m0_rid;
     wire [31:0] m0_awaddr, m0_wdata, m0_araddr, m0_rdata;
@@ -153,7 +149,6 @@ module top #(
     );
 
 `ifdef MM_STALL
-    // =================================================================
     // So na simulacao UVM (sim/Makefile: -define MM_STALL; plano 7.11, D4):
     // backpressure aleatoria (tb/common/axi_rand_stall.v) entre o DMA e a
     // porta M1 do xbar e entre a porta S0 do xbar e a DMEM. Ligada em tempo
@@ -161,7 +156,6 @@ module top #(
     // +STALL os dois modulos sao transparentes. Sem o define, o top e o de
     // sempre (ramo `else abaixo).
     //   m1d_* : DMA (master) <-> stall      s0m_* : stall <-> axi_mem_ctrl
-    // =================================================================
     reg        stall_en;
     reg [31:0] stall_seed;
     integer    stall_arg;
@@ -249,9 +243,7 @@ module top #(
         .rready(s0m_rready)
     );
 `else
-    // =================================================================
     // S0: DMEM
-    // =================================================================
     axi_mem_ctrl #(.ID_W(2), .MEM_WORDS(16384), .INIT_FILE(DMEM_INIT)) u_mem (
         .clk(clk), .rst_n(rst_n),
         .awid(s0_awid), .awaddr(s0_awaddr), .awlen(s0_awlen), .awsize(s0_awsize),
@@ -265,9 +257,7 @@ module top #(
     );
 `endif
 
-    // =================================================================
     // DMA (M1 + S1) e acelerador
-    // =================================================================
     wire          buf_a_we, buf_b_we, buf_bank;
     wire [IW-1:0] buf_row;
     wire [WW-1:0] buf_word;

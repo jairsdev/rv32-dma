@@ -64,9 +64,7 @@ module dma_ctrl #(
     output wire [15:0] last_k0
 );
 
-    // -----------------------------------------------------------------
     // Estados
-    // -----------------------------------------------------------------
     localparam [2:0] CT_IDLE  = 3'd0,
                      CT_CHECK = 3'd1,
                      CT_RUN   = 3'd2,
@@ -90,9 +88,7 @@ module dma_ctrl #(
     reg [17:0] stride_a_q, stride_b_q, stride_c_q;
     reg [15:0] last_i0_q, last_j0_q, last_k0_q;
 
-    // -----------------------------------------------------------------
     // Validacao e calculos do CHECK (combinacionais)
-    // -----------------------------------------------------------------
     wire dim_zero   = (dim_m == 16'd0) | (dim_n == 16'd0) | (dim_k == 16'd0);
     wire misaligned = (|addr_a[1:0]) | (|addr_b[1:0]) | (|addr_c[1:0]);
 
@@ -112,9 +108,7 @@ module dma_ctrl #(
     wire all_end = load_end & compute_end & store_end;
     wire quiet   = all_end & rd_idle & wr_idle & ~acc_busy & ~c_valid;
 
-    // -----------------------------------------------------------------
     // Proximo estado e strobes. A ordem dos ifs e a prioridade do MAS.
-    // -----------------------------------------------------------------
     reg       set_err;      // registra err_code_d em err_code_q
     reg [3:0] err_code_d;
     reg       set_abort;    // dreno causado por SOFT_RESET
@@ -176,17 +170,13 @@ module dma_ctrl #(
         endcase
     end
 
-    // -----------------------------------------------------------------
     // Registrador de estado
-    // -----------------------------------------------------------------
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) state_q <= CT_IDLE;
         else        state_q <= state_d;
     end
 
-    // -----------------------------------------------------------------
     // Datapath
-    // -----------------------------------------------------------------
 
     // Desfecho da operacao
     always @(posedge clk or negedge rst_n) begin
@@ -225,9 +215,7 @@ module dma_ctrl #(
         end
     end
 
-    // -----------------------------------------------------------------
     // Saidas (Moore)
-    // -----------------------------------------------------------------
     assign ctrl_busy = (state_q != CT_IDLE);
     assign run       = (state_q == CT_RUN) | (state_q == CT_DRAIN);
     assign stop      = (state_q == CT_DRAIN);

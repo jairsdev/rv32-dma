@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""
-Golden model para o coprocessador de multiplicacao matricial com DMA.
-Simula a multiplicacao em blocos (tiling) do hardware e gera os arquivos
-.hex para alimentar os testbenches e o ambiente de verificacao.
-"""
 
 import argparse
 import math

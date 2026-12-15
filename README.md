@@ -2,7 +2,7 @@
 
 Implementação em Verilog de um processador RISC-V RV32I com coprocessador de multiplicação matricial e controlador DMA baseado em systolic array, desenvolvido no Programa CI Digital da CEPEDI.
 
-> **Status:** ✅ Entregas 1 a 4 concluídas. O sistema completo ([`rtl/top/top.v`](rtl/top/top.v): CPU RV32I, crossbar AXI4 2×2, DMA, systolic array e DMEM) roda o firmware e passa no TB-TOP e no ambiente UVM ([`verif/`](verif/README.md)), com C conferido contra o reference model e contra o `model/golden.py`. Próximo passo: entrega final (síntese, relatório e apresentação).
+> **Status:** ✅ Projeto concluído (Entregas 1 a 4 + Entrega Final). O sistema completo ([`rtl/top/top.v`](rtl/top/top.v): CPU RV32I, crossbar AXI4 2×2, DMA, systolic array e DMEM) roda o firmware e passa no TB-TOP e no ambiente UVM ([`verif/`](verif/README.md)), com C conferido contra o reference model e contra o `model/golden.py`. Síntese lógica concluída no Cadence Genus 25.13 (GPDK045 45 nm) para T = 2, 4 e 8 em [`synth/reports/`](synth/reports/) e relatório técnico consolidado em [`docs/relatorio_tecnico.pdf`](docs/relatorio_tecnico.pdf).
 >
 > **Especificação do DMA:** a microarquitetura completa do DMA com AXI4 burst e prefetch (ping-pong) está no MAS [`docs/dma_mas.md`](docs/dma_mas.md). Onde este README e o MAS divergirem, vale o MAS.
 
@@ -598,7 +598,7 @@ python model/golden.py --test-all
 | 2 | 14/11/2026 | RTL do MAC/systolic array + testbench unitário (2×2 e 4×4) | Equipe | ✅ |
 | 3 | 22/11/2026 | RTL do DMA e memória compartilhada + testbench integrado sem CPU | Augusto, Cedraz, Gabriel, Jair | ✅ |
 | 4 | 13/12/2026 | Top-level, firmware e UVM integrado | Tássio, Jair, Gabriel, Cedraz | ✅ |
-| Final | 18–19/12/2026 | Relatório técnico, síntese (≥ 3 configurações) e apresentação | Equipe (liderado por Jair e Gabriel) | ⬜ |
+| Final | 18–19/12/2026 | Relatório técnico, síntese (≥ 3 configurações) e demonstração | Equipe (liderado por Jair e Gabriel) | ✅ |
 
 ## 10. Riscos e dúvidas em aberto
 
@@ -608,7 +608,7 @@ python model/golden.py --test-all
   - LB/LH/LBU/LHU/SB/SH, via `d_wstrb`.
 
   Detalhes e testes em [`rtl/cpu/README.md`](rtl/cpu/README.md).
-- **Síntese:** memórias de 64 KiB em flip-flops dominariam a área e esconderiam a diferença entre as configurações. Proposta: sintetizar o acelerador (e o DMA) para T = 2, 4 e 8, com as SRAMs como modelos comportamentais fora da síntese. A ferramenta de síntese ainda não foi definida.
+- **Síntese:** ✅ resolvido. Síntese lógica executada no Cadence Genus 25.13 com biblioteca GPDK045 45 nm (`slow_vdd1v0_basicCells.lib`, corner `PVT_0P9V_125C`, clock alvo 10 ns / 100 MHz) sobre [`synth/top_synth.v`](synth/top_synth.v) (SoC completo com SRAMs externas) para T = 2, 4 e 8 (`PINGPONG = 1`): área total de 39.180 µm² (T=2), 59.098 µm² (T=4) e 139.634 µm² (T=8), com $F_{\max}$ entre 114,8 MHz e 116,5 MHz e zero violações de timing. Relatórios brutos em [`synth/reports/`](synth/reports/) e análise completa em [`docs/relatorio_tecnico.pdf`](docs/relatorio_tecnico.pdf).
 - **AXI4:** violações de handshake (`VALID` dependente de `READY`, `VALID` caindo antes do handshake) travam o xbar. Mitigação: assertions nos testbenches unitários.
 - **Desempenho:** mesmo com bursts, a carga de A/B domina a latência (banda de 32 bits). O prefetch com ping-pong esconde cálculo e gravação atrás da carga; o ganho é medido comparando `PINGPONG = 0` e `1` (MAS §7 e §14).
 - **Firmware:** a Porta D não enxerga a IMEM. Um firmware em C precisaria de `.rodata` e `.data` ligados na DMEM (linker script) e pré-carregados por `$readmemh`. O [`sw/firmware.s`](sw/firmware.s) evita isso: não tem dados nem pilha, e na DMEM usa só a caixa de correio.
