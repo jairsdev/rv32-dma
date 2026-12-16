@@ -51,7 +51,7 @@ module tb_cpu_irq;
     .i_ready(i_ready), .i_rdata(i_rdata)
   );
 
-  // ---------------------------------------------------------------- Porta D
+  // Porta D
   reg [31:0] dmem [0:DWORDS-1];
   integer    d_wait = 0;
   assign d_ready = d_valid && (d_wait == 0);
@@ -139,7 +139,7 @@ module tb_cpu_irq;
     end
   end
 
-  // ------------------------------------------------------------- Monitores
+  // Monitores
   wire [2:0] state = dut.u_controller.state;
   integer wfis = 0, wait_ciclos = 0, wait_entradas = 0, acordou = 0;
   integer wfi_ciclo [0:1];

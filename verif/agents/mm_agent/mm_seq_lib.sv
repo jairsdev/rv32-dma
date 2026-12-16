@@ -1,8 +1,6 @@
 // Biblioteca de sequences (plano, secao 9)
 
-// ---------------------------------------------------------------------------
 // Base: cfg do agente e os send_* com start_item / randomize / finish_item
-// ---------------------------------------------------------------------------
 class mm_base_seq extends uvm_sequence #(mm_job_item);
     `uvm_object_utils(mm_base_seq)
 
@@ -127,9 +125,7 @@ class mm_base_seq extends uvm_sequence #(mm_job_item);
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Casos do golden model (README 8) e o 16x16x16. send_job(M, N, K, ...)
-// ---------------------------------------------------------------------------
 class mm_case_seq extends mm_base_seq;
     `uvm_object_utils(mm_case_seq)
     function new(string name = "mm_case_seq"); super.new(name); endfunction
@@ -145,10 +141,8 @@ class mm_case_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Dimensoes de borda: cada dimensao em {1, T-1, T, T+1, 2T, 2T+1} com as outras
 // em T+1; mais 1x64x1, 64x1x64 e 64x64x64 (MxKxN)
-// ---------------------------------------------------------------------------
 class mm_edge_dims_seq extends mm_base_seq;
     `uvm_object_utils(mm_edge_dims_seq)
     function new(string name = "mm_edge_dims_seq"); super.new(name); endfunction
@@ -166,9 +160,7 @@ class mm_edge_dims_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Valores: 8x8x8 e 6x5x7 em cada modo de dados; EXTREMES e MIN_ALL com K = 64
-// ---------------------------------------------------------------------------
 class mm_data_seq extends mm_base_seq;
     `uvm_object_utils(mm_data_seq)
     function new(string name = "mm_data_seq"); super.new(name); endfunction
@@ -187,11 +179,9 @@ class mm_data_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Cruzamento das categorias de dimensao (cg_dims.x_m_k e x_n_k): para cada par
 // (categoria de M, categoria de K), um job com N na mesma categoria de M.
 // Categorias: 1, T-1, T, 2T, T+1 e > 32 (40)
-// ---------------------------------------------------------------------------
 class mm_dim_cross_seq extends mm_base_seq;
     `uvm_object_utils(mm_dim_cross_seq)
     function new(string name = "mm_dim_cross_seq"); super.new(name); endfunction
@@ -206,10 +196,8 @@ class mm_dim_cross_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Cruzamento M x N (cg_dims.x_m_n, LIM-21): todos os pares de categoria de M e
 // de N, com K percorrendo as categorias, enderecos aleatorios
-// ---------------------------------------------------------------------------
 class mm_dim_mn_seq extends mm_base_seq;
     `uvm_object_utils(mm_dim_mn_seq)
     function new(string name = "mm_dim_mn_seq"); super.new(name); endfunction
@@ -227,9 +215,7 @@ class mm_dim_mn_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Modos de espera do firmware com o mesmo job (6x5x7)
-// ---------------------------------------------------------------------------
 class mm_wait_mode_seq extends mm_base_seq;
     `uvm_object_utils(mm_wait_mode_seq)
     function new(string name = "mm_wait_mode_seq"); super.new(name); endfunction
@@ -242,11 +228,9 @@ class mm_wait_mode_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Enderecos (LIM-12, CEN-10): A logo depois da caixa, A|B|C contiguos, C
 // terminando no fim da DMEM, regioes cruzando 4 KiB, ordem invertida e
 // enderecos aleatorios
-// ---------------------------------------------------------------------------
 class mm_addr_seq extends mm_base_seq;
     `uvm_object_utils(mm_addr_seq)
     int unsigned num_rand = 20;
@@ -274,10 +258,8 @@ class mm_addr_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Erros (CEN-01 a CEN-04, CEN-06): cada defeito de configuracao em wfi e em
 // polling, cada um seguido de um job valido
-// ---------------------------------------------------------------------------
 class mm_err_seq extends mm_base_seq;
     `uvm_object_utils(mm_err_seq)
     function new(string name = "mm_err_seq"); super.new(name); endfunction
@@ -304,10 +286,8 @@ class mm_err_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // SOFT_RESET (CEN-07): MB_SR_DELAY de 0 (aborta logo) ate depois do fim do
 // job, com e sem F_IRQ, cada um seguido de um job valido
-// ---------------------------------------------------------------------------
 class mm_soft_reset_seq extends mm_base_seq;
     `uvm_object_utils(mm_soft_reset_seq)
     function new(string name = "mm_soft_reset_seq"); super.new(name); endfunction
@@ -344,10 +324,8 @@ class mm_soft_reset_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Escritas com BUSY = 1 (CEN-08): ADDR_A, DIM_M e START reescritos com o DMA
 // ocupado tem de ser ignorados, em cada modo de espera
-// ---------------------------------------------------------------------------
 class mm_busy_wr_seq extends mm_base_seq;
     `uvm_object_utils(mm_busy_wr_seq)
     function new(string name = "mm_busy_wr_seq"); super.new(name); endfunction
@@ -364,10 +342,8 @@ class mm_busy_wr_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Reset (CEN-09, LIM-15): reset no meio de jobs grandes em varios pontos e
 // reset com o sistema ocioso, sempre seguido de um job que tem de passar
-// ---------------------------------------------------------------------------
 class mm_reset_seq extends mm_base_seq;
     `uvm_object_utils(mm_reset_seq)
     function new(string name = "mm_reset_seq"); super.new(name); endfunction
@@ -386,9 +362,7 @@ class mm_reset_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Aleatorio: num_jobs jobs (+NUM_JOBS, padrao 20), enderecos aleatorios
-// ---------------------------------------------------------------------------
 class mm_rand_seq extends mm_base_seq;
     `uvm_object_utils(mm_rand_seq)
     int unsigned num_jobs = 20;
@@ -399,10 +373,8 @@ class mm_rand_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Aleatorio com todos os desfechos: jobs normais, defeitos na caixa,
 // SOFT_RESET, escritas com BUSY e resets (no meio do job e ociosos)
-// ---------------------------------------------------------------------------
 class mm_rand_full_seq extends mm_base_seq;
     `uvm_object_utils(mm_rand_full_seq)
     int unsigned num_jobs = 20;
@@ -446,9 +418,7 @@ class mm_rand_full_seq extends mm_base_seq;
     endtask
 endclass
 
-// ---------------------------------------------------------------------------
 // Controle: MB_EXIT, o firmware confirma e para
-// ---------------------------------------------------------------------------
 class mm_exit_seq extends mm_base_seq;
     `uvm_object_utils(mm_exit_seq)
     function new(string name = "mm_exit_seq"); super.new(name); endfunction

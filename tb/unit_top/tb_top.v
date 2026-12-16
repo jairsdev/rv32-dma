@@ -57,7 +57,7 @@ module tb_top;
         end
     endtask
 
-    // ------------------------------------------------------------------ DUT
+    // DUT
     wire irq, halt;
 
     top #(
@@ -76,7 +76,7 @@ module tb_top;
     wire [31:0] d_addr  = u_dut.d_addr;
     wire [3:0]  d_wstrb = u_dut.d_wstrb;
 
-    // ------------------------------------------------------------------ checkers AXI
+    // checkers AXI
     axi_checker #(.ID_W(1), .CHECK_PROFILE(1), .NAME("M0_cpu")) u_chk_m0 (
         .clk(clk), .rst_n(rst_n),
         .awid(u_dut.m0_awid), .awaddr(u_dut.m0_awaddr), .awlen(u_dut.m0_awlen),
@@ -139,7 +139,7 @@ module tb_top;
         if (rst_n && u_dut.m1_bvalid && u_dut.m1_bready && u_dut.m1_bresp == 2'b11)
             m1_decerr_b = m1_decerr_b + 1;
 
-    // ------------------------------------------------------------------ monitores
+    // monitores
     // A CPU so pode tocar na caixa (DMEM) e nos registradores do DMA: e o que
     // garante que A, B e C ficam so com o DMA (requisito "CPU nao move dados").
     integer cpu_out_of_box = 0;
@@ -160,7 +160,7 @@ module tb_top;
     always @(posedge clk)
         if (rst_n && u_dut.u_cpu.u_controller.state == S_WAIT) wait_cycles = wait_cycles + 1;
 
-    // ------------------------------------------------------------------ caixa de correio
+    // caixa de correio
     function [31:0] mb_rd;
         input [31:0] off;
         mb_rd = `MEM_ARR[((MB_BASE + off) & 32'hFFFF) >> 2];

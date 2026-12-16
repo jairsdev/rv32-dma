@@ -23,9 +23,7 @@ module tb_dma_wr_engine;
     reg        w_first  = 1'b0;
     reg [31:0] seed     = 32'd1;
 
-    // ---------------------------------------------------------------
     // Comandos
-    // ---------------------------------------------------------------
     localparam MAXC = 64;
     reg [31:0]   c_addr   [0:MAXC-1];
     reg [CW-1:0] c_nwords [0:MAXC-1];
@@ -46,9 +44,7 @@ module tb_dma_wr_engine;
         if (wr_done) done_cnt <= done_cnt + 1;
     end
 
-    // ---------------------------------------------------------------
     // Modelo da leitura de C: valor = f(linha, coluna), 1 ciclo de latencia
-    // ---------------------------------------------------------------
     wire          c_rd;
     wire [IW-1:0] c_row, c_col;
     reg  [31:0]   c_rdata = 32'd0;
@@ -63,9 +59,7 @@ module tb_dma_wr_engine;
     always @(posedge clk)
         if (c_rd) c_rdata <= c_val(c_row, c_col);
 
-    // ---------------------------------------------------------------
     // AXI
-    // ---------------------------------------------------------------
     wire [31:0] m_awaddr, m_wdata, s_awaddr, s_wdata;
     wire [7:0]  m_awlen, s_awlen;
     wire [3:0]  m_wstrb, s_wstrb;
@@ -191,9 +185,7 @@ module tb_dma_wr_engine;
         if (rst_n && u_dut.state_q == 2'd1 && u_dut.state_d == 2'd3)
             n_addr_to_resp = n_addr_to_resp + 1;
 
-    // ---------------------------------------------------------------
     // Sequencia
-    // ---------------------------------------------------------------
     integer errors = 0;
 
     task add_cmd;

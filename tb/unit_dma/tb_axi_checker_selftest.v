@@ -111,7 +111,7 @@ module tb_axi_checker_selftest;
         rst_n = 1;
         cyc;
 
-        // ---- Transacoes legais ----
+        // Transacoes legais
         legal_write(32'h1000_0000, 8'd3);
         legal_read (32'h1000_0FF8, 8'd1);     // termina exatamente na fronteira
         legal_write(32'h1000_0100, 8'd0);
@@ -121,7 +121,7 @@ module tb_axi_checker_selftest;
         end
         base_cnt = u_chk.violations;
 
-        // ---- Injecoes ----
+        // Injecoes
         // 1. AWVALID cai sem handshake
         awvalid = 1; cyc; awvalid = 0;
         expect_violation("AWVALID caiu sem handshake");

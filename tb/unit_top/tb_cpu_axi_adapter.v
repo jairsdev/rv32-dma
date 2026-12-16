@@ -38,7 +38,7 @@ module tb_cpu_axi_adapter;
     integer cyc = 0;
     always @(posedge clk) cyc = cyc + 1;
 
-    // ------------------------------------------------------------------ Porta D
+    // Porta D
     reg         d_valid = 1'b0;
     reg  [31:0] d_addr  = 32'd0;
     reg  [3:0]  d_wstrb = 4'd0;
@@ -46,7 +46,7 @@ module tb_cpu_axi_adapter;
     wire        d_ready;
     wire [31:0] d_rdata;
 
-    // ------------------------------------------------------------------ AXI
+    // AXI
     wire [0:0]  awid, bid, arid, rid;
     wire [31:0] awaddr, wdata, araddr, rdata_a;
     wire [7:0]  awlen, arlen;
@@ -126,7 +126,7 @@ module tb_cpu_axi_adapter;
         .rready(s_rready)
     );
 
-    // ------------------------------------------------------------------ apoio
+    // apoio
     reg [31:0] golden [0:MEM_WORDS-1];
 
     task fail;
@@ -149,7 +149,7 @@ module tb_cpu_axi_adapter;
         end
     endtask
 
-    // ------------------------------------------------------------------ placar
+    // placar
     // O pedido corrente da Porta D (registrado no driver) contra o que sai no AXI
     reg  [31:0] cur_addr, cur_wdata;
     reg  [3:0]  cur_wstrb;
@@ -188,7 +188,7 @@ module tb_cpu_axi_adapter;
         end
     end
 
-    // ------------------------------------------------------------------ driver
+    // driver
     // Um acesso como a CPU: d_valid sobe numa borda e cai na borda em que o
     // d_ready e visto. gap = ciclos com d_valid em 0 antes do proximo (0 = colado).
     reg [31:0] rd_val;
@@ -266,7 +266,7 @@ module tb_cpu_axi_adapter;
         end
     endtask
 
-    // ------------------------------------------------------------------ sequencia
+    // sequencia
     reg [8*256-1:0] vcd_file;
     integer i, n, gap, kind, lat_rd, lat_wr, mismatch;
     reg [31:0] r, a;
@@ -335,7 +335,7 @@ module tb_cpu_axi_adapter;
                 do_store({a[31:2], 2'b00}, 2'd2, $random(rseed), gap);
         end
 
-        // ---------------------------------------------------------- fim
+        // fim
         repeat (10) @(posedge clk);
         mismatch = 0;
         for (i = 0; i < MEM_WORDS; i = i + 1)

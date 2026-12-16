@@ -30,10 +30,8 @@
 //           +VCD=<arq>
 // Os testes 3 e 5 conferem a ordem exata da grant e a sobreposicao so sem +STALL.
 
-// =====================================================================
 // Master do TB: um burst de escrita ou de leitura por vez em cada direcao
 // (leitura e escrita podem andar juntas, como permite o perfil)
-// =====================================================================
 module xbar_tb_master #(
     parameter IDX = 0
 )(
@@ -81,7 +79,7 @@ module xbar_tb_master #(
         rready = 0;
     end
 
-    // ---------------------------------------------------------------- escrita
+    // escrita
     reg [31:0] wbuf [0:15];
     reg [3:0]  sbuf [0:15];
     reg [1:0]  w_resp;
@@ -179,7 +177,7 @@ module xbar_tb_master #(
         end
     endtask
 
-    // ---------------------------------------------------------------- leitura
+    // leitura
     reg [31:0] rbuf  [0:15];
     reg [1:0]  rrbuf [0:15];
     integer    r_n, r_ar_cyc, r_first_cyc, r_last_cyc, r_bad_last, r_bad_id, r_timeout;
@@ -229,7 +227,7 @@ module xbar_tb_master #(
         end
     endtask
 
-    // ---------------------------------------------------------------- back-to-back
+    // back-to-back
     // count transacoes de len+1 beats em enderecos seguidos a partir de base.
     // A proxima AR (ou AW + W) sai na mesma borda do handshake do RLAST (ou do B):
     // e o pior caso para o arbitro, que ve os dois masters pedindo ao mesmo tempo
@@ -355,9 +353,7 @@ module xbar_tb_master #(
     endtask
 endmodule
 
-// =====================================================================
 // Bancada
-// =====================================================================
 module tb_axi_xbar;
 
     localparam MEM_WORDS = 16384;
@@ -812,9 +808,7 @@ module tb_axi_xbar;
         .rresp(z1_rresp), .rlast(z1_rlast), .rvalid(z1_rvalid), .rready(z1_rready)
     );
 
-    // =================================================================
     // Apoio
-    // =================================================================
     integer errors = 0;
     integer checks = 0;
     integer n_tr   = 0;
@@ -876,10 +870,8 @@ module tb_axi_xbar;
         end
     endtask
 
-    // ---------------------------------------------------------------
     // Escrita por um master m, com conferencia da resposta e da referencia.
     // automatic: os dois masters chamam ao mesmo tempo.
-    // ---------------------------------------------------------------
     task automatic do_write;
         input integer m;
         input [31:0]  addr;
@@ -936,9 +928,7 @@ module tb_axi_xbar;
         end
     endtask
 
-    // ---------------------------------------------------------------
     // Leitura por um master m: beats, RLAST, RID, RRESP e dado de cada beat
-    // ---------------------------------------------------------------
     task automatic do_read;
         input integer m;
         input [31:0]  addr;
@@ -987,9 +977,7 @@ module tb_axi_xbar;
         end
     endtask
 
-    // ---------------------------------------------------------------
     // Conferencia de uma rodada back-to-back de um master (dados e respostas)
-    // ---------------------------------------------------------------
     task automatic check_b2b;
         input integer m;
         input         is_wr;
@@ -1025,9 +1013,7 @@ module tb_axi_xbar;
         end
     endtask
 
-    // =================================================================
     // Placar de roteamento nas portas do DUT
-    // =================================================================
     wire [1:0] xa_ar = {x1_arvalid & x1_arready, x0_arvalid & x0_arready};
     wire [1:0] xa_r  = {x1_rvalid  & x1_rready,  x0_rvalid  & x0_rready};
     wire [1:0] xa_aw = {x1_awvalid & x1_awready, x0_awvalid & x0_awready};
@@ -1122,7 +1108,7 @@ module tb_axi_xbar;
     end
 
     always @(posedge clk) if (rst_n) begin
-        // ------------------------------------------- slave -> master (nada surge do nada)
+        // slave -> master (nada surge do nada)
         for (ms = 0; ms < 2; ms = ms + 1) begin
             if (ya_ar[ms]) begin
                 mo = yv_arid[ms][1];
@@ -1161,7 +1147,7 @@ module tb_axi_xbar;
             end
         end
 
-        // ------------------------------------------- master -> slave
+        // master -> slave
         for (mi = 0; mi < 2; mi = mi + 1) begin
             if (xa_ar[mi]) begin
                 ms = dec(xv_araddr[mi]);
@@ -1215,7 +1201,7 @@ module tb_axi_xbar;
             end
         end
 
-        // ------------------------------------------- medidas
+        // medidas
         if (ya_r[0] && ya_r[1]) par_r = par_r + 1;
         if (ya_w[0] && ya_w[1]) par_w = par_w + 1;
         if (ya_ar[0]) begin if (log_r0_n < 64) log_r0[log_r0_n] = yv_arid[0][1]; log_r0_n = log_r0_n + 1; end
@@ -1247,10 +1233,8 @@ module tb_axi_xbar;
         end
     endtask
 
-    // =================================================================
     // Trafego aleatorio de um master (teste 6). Cada master usa uma metade de
     // cada slave (M0 a de baixo, M1 a de cima), entao a referencia nao tem corrida.
-    // =================================================================
     integer rnd_seed0, rnd_seed1;
 
     task automatic rand_traffic;
@@ -1321,9 +1305,7 @@ module tb_axi_xbar;
         end
     endtask
 
-    // =================================================================
     // Sequencia de testes
-    // =================================================================
     reg [8*256-1:0] vcd_file;
     integer i, len, s, nrand, t0;
     reg [31:0] v, a, base;
@@ -1356,9 +1338,7 @@ module tb_axi_xbar;
         rst_n <= 1'b1;
         repeat (3) @(posedge clk);
 
-        // ---------------------------------------------------------
         // 1. Decodificacao: cada master em S0 e S1, bursts de 1 a 16 beats
-        // ---------------------------------------------------------
         for (s = 0; s < 2; s = s + 1) begin
             base = s ? S1_BASE : S0_BASE;
             for (len = 0; len < 16; len = len + 1) begin
@@ -1375,9 +1355,7 @@ module tb_axi_xbar;
         do_read(1, S1_BASE | 32'h200 * 7 | 4 * 7, 7, 1'b1, OKAY);
         check_mem_all("teste 1");
 
-        // ---------------------------------------------------------
         // 2. Slave padrao (DECERR) e SLVERR do slave repassado
-        // ---------------------------------------------------------
         for (i = 0; i < 6; i = i + 1) begin
             case (i)
                 0: a = 32'h0000_0100;   // regiao da IMEM: so pela Porta I
@@ -1401,10 +1379,8 @@ module tb_axi_xbar;
         do_write(1, 32'h4002_0040, 7, 1'b0, 32'h501, 1'b0, 0, 0, SLVERR);
         check_mem_all("teste 2");
 
-        // ---------------------------------------------------------
         // 3. Round-robin: M0 e M1 disputam o mesmo slave, 8 pedidos cada, com o
         //    proximo pedido saindo na borda em que a grant e liberada (back-to-back)
-        // ---------------------------------------------------------
         @(negedge clk); log_r0_n = 0; log_w0_n = 0; log_r1_n = 0;
         fork
             u_m0.rd_b2b(S0_BASE | 32'h1000, 8, 3, 1'b0);
@@ -1434,9 +1410,7 @@ module tb_axi_xbar;
         join
         check_mem_all("teste 3");
 
-        // ---------------------------------------------------------
         // 4. Trava: o 2o master so ganha o slave depois do RLAST / do B do 1o
-        // ---------------------------------------------------------
         for (i = 0; i < 2; i = i + 1) begin
             // leitura: M(i) com 16 beats, M(1-i) pede logo depois do AR de M(i)
             fork
@@ -1471,9 +1445,7 @@ module tb_axi_xbar;
         expect_eq("trava W no slave padrao", u_m0.w_aw_cyc > u_m1.w_b_cyc, 1);
         check_mem_all("teste 4");
 
-        // ---------------------------------------------------------
         // 5. Concorrencia e relacao AW/W
-        // ---------------------------------------------------------
         par_r = 0; par_w = 0;
         fork
             do_read(0, S0_BASE | 32'h4000, 15, 1'b0, OKAY);
@@ -1512,9 +1484,7 @@ module tb_axi_xbar;
         do_read(1, S0_BASE | 32'hC800, 15, 1'b0, OKAY);
         check_mem_all("teste 5");
 
-        // ---------------------------------------------------------
         // 6. Trafego aleatorio dos dois masters em paralelo
-        // ---------------------------------------------------------
         t0 = n_tr;
         fork
             rand_traffic(0, nrand);
@@ -1532,9 +1502,7 @@ module tb_axi_xbar;
             end
         check_mem_all("teste 6");
 
-        // ---------------------------------------------------------
         // Fim
-        // ---------------------------------------------------------
         repeat (10) @(posedge clk);
         expect_eq("violacoes do axi_checker (M0)", u_chk_m0.violations, 0);
         expect_eq("violacoes do axi_checker (M1)", u_chk_m1.violations, 0);
