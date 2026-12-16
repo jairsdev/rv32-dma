@@ -64,7 +64,7 @@ module tb_fw;
         end
     endtask
 
-    // ------------------------------------------------------------------ CPU
+    // CPU
     wire        i_valid, i_ready, d_valid, halt, irq;
     wire [31:0] i_addr, i_rdata, d_addr, d_wdata;
     wire [3:0]  d_wstrb;
@@ -84,7 +84,7 @@ module tb_fw;
         .i_ready(i_ready), .i_rdata(i_rdata)
     );
 
-    // ------------------------------------------------------------------ S1
+    // S1
     wire [1:0]  s_awid, s_bid, s_arid, s_rid;
     wire [31:0] s_awaddr, s_wdata, s_araddr, s_rdata;
     wire [7:0]  s_awlen, s_arlen;
@@ -118,7 +118,7 @@ module tb_fw;
         .rready(s_rready)
     );
 
-    // ------------------------------------------------------------------ M1 -> DMEM
+    // M1 -> DMEM
     wire [0:0]  m_awid, m_bid, m_arid, m_rid;
     wire [31:0] m_awaddr, m_wdata, m_araddr, m_rdata;
     wire [7:0]  m_awlen, m_arlen;
@@ -196,7 +196,7 @@ module tb_fw;
     `define MEM_ARR u_mem.mem
 `endif
 
-    // ------------------------------------------------------------------ DMA + acelerador
+    // DMA + acelerador
     wire          buf_a_we, buf_b_we, buf_bank;
     wire [IW-1:0] buf_row;
     wire [WW-1:0] buf_word;
@@ -246,7 +246,7 @@ module tb_fw;
         .c_rdata(c_rdata)
     );
 
-    // ------------------------------------------------------------------ ponte da Porta D
+    // ponte da Porta D
     // Faz o papel do cpu_axi_adapter + xbar (ver cabecalho; o caminho real esta no TB-TOP).
     reg [31:0] bridge_rd;
     reg [1:0]  bridge_resp;
@@ -309,7 +309,7 @@ module tb_fw;
     always @(posedge clk)
         if (rst_n && u_cpu.u_controller.state == S_WAIT) wait_cycles = wait_cycles + 1;
 
-    // ------------------------------------------------------------------ caixa de correio
+    // caixa de correio
     function [31:0] mb_rd;
         input [31:0] off;
         mb_rd = `MEM_ARR[((MB_BASE + off) & 32'hFFFF) >> 2];

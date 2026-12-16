@@ -48,7 +48,7 @@ Tássio Carvalho Rodrigues
 \maketitle
 
 \begin{abstract}
-Este relatório documenta o projeto, a verificação e a síntese lógica de um sistema digital em Verilog composto por uma CPU RISC-V RV32I multiciclo, um crossbar AMBA AXI4 $2\times 2$, um controlador DMA com suporte a \textit{bursts} e \textit{prefetch} (\textit{ping-pong}) e um coprocessador de multiplicação matricial baseado em \textit{systolic array} parametrizável (\texttt{ARRAY\_SIZE} $T \in \{2, 4, 8\}$). A CPU apenas configura endereços e dimensões na interface mapeada em memória e aguarda o término por interrupção (\texttt{wfi}); toda a movimentação de operandos (\texttt{int8}) e escrita de resultados (\texttt{int32}) fica a cargo do DMA. O sistema completo foi validado em um ambiente UVM no Cadence Xcelium 24.09 contra um \textit{golden model} em Python, somando 234 execuções aprovadas nas seis configurações ($T \times \texttt{PINGPONG}$). A síntese lógica foi realizada no Cadence Genus 25.13 com biblioteca GPDK045 de \SI{45}{\nano\meter} (\texttt{slow\_vdd1v0\_basicCells.lib}, \SI{0,9}{\volt}, \SI{125}{\celsius}). A área total de células cresce de \SI{39180}{\micro\meter\squared} ($T=2$) para \SI{59098}{\micro\meter\squared} ($T=4$, $1{,}51\times$) e \SI{139634}{\micro\meter\squared} ($T=8$, $3{,}56\times$), enquanto a frequência máxima estimada se mantém estável entre \SI{114,8}{\mega\hertz} e \SI{116,5}{\mega\hertz} porque o caminho crítico permanece na arbitragem do crossbar até o controlador da DMEM, fora da malha sistólica. Cruzando área, $F_{\max}$ e ciclos reais medidos com firmware, $T=4$ entrega o melhor equilíbrio para matrizes pequenas e estreitas (até $4{,}46\times$ mais rápido que $T=2$ custando $1{,}51\times$ em área), enquanto $T=8$ compensa o custo quadrático de área em matrizes maiores como $16\times 16\times 16$ ($11{,}01\times$ de ganho de tempo real).
+Este relatório documenta o projeto, a verificação e a síntese lógica de um sistema digital em Verilog composto por uma CPU RISC-V RV32I multiciclo, um crossbar AMBA AXI4 $2\times 2$, um controlador DMA com suporte a \textit{bursts} e \textit{prefetch} (\textit{ping-pong}) e um coprocessador de multiplicação matricial baseado em \textit{systolic array} parametrizável (\texttt{ARRAY\_SIZE} $T \in \{2, 4, 8\}$). A CPU apenas configura endereços e dimensões na interface mapeada em memória e aguarda o término por interrupção (\texttt{wfi}); toda a movimentação de operandos (\texttt{int8}) e escrita de resultados (\texttt{int32}) fica a cargo do DMA. Validamos o sistema completo em um ambiente UVM no Cadence Xcelium 24.09 contra um \textit{golden model} em Python, somando 234 execuções aprovadas nas seis configurações ($T \times \texttt{PINGPONG}$). Executamos a síntese lógica no Cadence Genus 25.13 com biblioteca GPDK045 de \SI{45}{\nano\meter} (\texttt{slow\_vdd1v0\_basicCells.lib}, \SI{0,9}{\volt}, \SI{125}{\celsius}). A área total de células cresce de \SI{39180}{\micro\meter\squared} ($T=2$) para \SI{59098}{\micro\meter\squared} ($T=4$, $1{,}51\times$) e \SI{139634}{\micro\meter\squared} ($T=8$, $3{,}56\times$), enquanto a frequência máxima estimada se mantém estável entre \SI{114,8}{\mega\hertz} e \SI{116,5}{\mega\hertz} porque o caminho crítico permanece na arbitragem do crossbar até o controlador da DMEM, fora da malha sistólica. Cruzando área, $F_{\max}$ e ciclos reais medidos com firmware, $T=4$ entrega o melhor equilíbrio para matrizes pequenas e estreitas (até $4{,}46\times$ mais rápido que $T=2$ custando $1{,}51\times$ em área), enquanto $T=8$ compensa o custo quadrático de área em matrizes maiores como $16\times 16\times 16$ ($11{,}01\times$ de ganho de tempo real).
 \end{abstract}
 
 \tableofcontents
@@ -113,7 +113,8 @@ No acelerador (\texttt{rtl/accel/accel.v} e \texttt{rtl/accel/pe.v}), os dados d
 \centering
 \caption{Mapa resumido de registradores do controlador DMA (base \texttt{0x4000\_0000}). Fonte: Elaboração própria.}
 \label{tab:regs_dma}
-\small
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
 \begin{tabular}{llll}
 \toprule
 Offset & Registrador & Acesso & Função principal \\
@@ -144,7 +145,7 @@ Para sobrepor transferências de memória ao cálculo na malha, particionamos o 
 
 \section{Verificação Funcional e Cobertura}
 
-Antes da síntese, todo o RTL foi verificado em dois níveis no Cadence Xcelium 24.09:
+Antes da síntese, verificamos todo o RTL em dois níveis no Cadence Xcelium 24.09:
 \begin{itemize}
     \item \textbf{Testbenches unitários e de integração:} \texttt{tb\_accel}, \texttt{tb\_axi\_mem\_ctrl}, \texttt{tb\_axi\_xbar}, \texttt{tb\_cpu\_axi\_adapter}, \texttt{tb\_dma} (168/168 casos da matriz de regressão + 48/48 testes de erro e dreno) e \texttt{tb\_top} (12 jobs com firmware real nas 6 configurações $T \in \{2,4,8\} \times \texttt{PINGPONG} \in \{0,1\}$, todos com \texttt{PASS} e \texttt{axi\_checker} ativo nas quatro portas AXI).
     \item \textbf{Ambiente UVM completo (\texttt{verif/} e \texttt{sim/}):} carrega o firmware e as matrizes por \textit{backdoor} na DMEM, monitora o término pela caixa de correio e compara automaticamente $C$, \texttt{STATUS}, \texttt{INFO}, \texttt{CYC\_COMPUTE}, palavra de guarda e \texttt{irq} contra um \textit{reference model} em SystemVerilog e contra o \textit{golden model} em Python (\texttt{model/golden.py}, incluindo matrizes até $64 \times 64 \times 64$). A regressão completa (\texttt{make -C sim full}) fechou com \textbf{234/234 execuções em TEST PASS}, \textbf{100\% de cobertura funcional} por configuração, cobertura de código na união de 95,79\% em blocos, 100\% em estados e 98,65\% em transições, além de detecção confirmada de falha injetada (\texttt{BUG=1}).
@@ -232,6 +233,7 @@ A Tabela~\ref{tab:perf_tradeoff} apresenta os ciclos totais (\texttt{CYCLES}), o
 \caption{Comparativo de latência, tempo real em $F_{\max}$ e eficiência área-desempenho (\texttt{PINGPONG = 1}). Fonte: Simulações no Cadence Xcelium e síntese no Genus (elaboração própria).}
 \label{tab:perf_tradeoff}
 \footnotesize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrrrrr}
 \toprule
 Matriz & Config & \texttt{CYCLES} & \texttt{CYC\_COMP} & Uso malha & Tempo @ $F_{\max}$ (\si{\micro\second}) & Speedup & Speedup / Área \\

@@ -59,7 +59,7 @@ module top_tb;
         .halt  (halt)
     );
 
-    // ------------------------------------------------------------ checkers AXI (LIM-05)
+    // checkers AXI (LIM-05)
     `MM_AXI_CHK(u_chk_m0,  1, "M0_cpu",      m0)
     `MM_AXI_CHK(u_chk_m1,  1, "M1_xbar",     m1)
     `MM_AXI_CHK(u_chk_s0,  2, "S0_xbar",     s0)
@@ -80,7 +80,7 @@ module top_tb;
                            + axi_env_check;
     end
 
-    // ------------------------------------------------------------ assercoes do DMA (LIM-01)
+    // assercoes do DMA (LIM-01)
     int unsigned assert_env_check = 0;  // MM_ENV_CHECK_ASSERT: falha simulada (autoteste)
 `ifdef DMA_ASSERT
     always @* vif.rtl_assert_fail = u_dut.u_dma.u_assert.n_fail + assert_env_check;
@@ -88,7 +88,7 @@ module top_tb;
     always @* vif.rtl_assert_fail = assert_env_check;
 `endif
 
-    // ------------------------------------------------------------ disputa pela DMEM (cg_bus)
+    // disputa pela DMEM (cg_bus)
     // Ciclo em que a CPU (M0) e o DMA (M1) pedem a S0 (prefixo 0x1) ao mesmo tempo
     wire m0_req_s0 = (u_dut.m0_arvalid && u_dut.m0_araddr[31:28] == 4'h1) ||
                      (u_dut.m0_awvalid && u_dut.m0_awaddr[31:28] == 4'h1);
@@ -99,7 +99,7 @@ module top_tb;
         if (vif.rst_n === 1'b1 && m0_req_s0 && m1_req_s0)
             vif.contention_cycles <= vif.contention_cycles + 1;
 
-    // ------------------------------------------------------------ autotestes do ambiente
+    // autotestes do ambiente
 `ifdef MM_ENV_CHECK_ASSERT
     // plano 13.3: uma falha no contador do dma_assert e uma mensagem no formato
     // das assercoes; tem de dar RTL_ASSERT (UVM) e RTL CHECK FAIL (Makefile)

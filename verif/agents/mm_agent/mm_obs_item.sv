@@ -4,7 +4,7 @@
 // esperado; o scoreboard compara os dois.
 class mm_obs_item extends uvm_sequence_item;
 
-    // ---- observado: entrada da caixa e dados lidos da DMEM no inicio do job
+    // observado: entrada da caixa e dados lidos da DMEM no inicio do job
     int unsigned  job_id;
     int unsigned  m, n, k;
     bit [31:0]    flags;
@@ -14,7 +14,7 @@ class mm_obs_item extends uvm_sequence_item;
     byte          b[][];          // K x N
     bit           stall_on;       // +STALL ligado nesta simulacao (cg_bus)
 
-    // ---- observado: saida do job
+    // observado: saida do job
     int           c[][];          // M x N, int32
     bit [31:0]    status, status_w1c, state, cycles, cyc_compute, info, wait_count;
     bit [31:0]    busy_status, rb_addr_a, rb_dim_m;       // F_BUSY_WR
@@ -30,7 +30,7 @@ class mm_obs_item extends uvm_sequence_item;
     time          start_time, end_time;
     bit           timeout;
 
-    // ---- esperado (so no item do ref model)
+    // esperado (so no item do ref model)
     mm_outcome_e  exp_outcome;    // desfecho pela configuracao da caixa
     bit           exp_abort_ok;   // F_SOFT_RESET: ABORT tambem e aceito
     bit           exp_c_valid;    // C esperado calculado (entradas validas)

@@ -28,9 +28,7 @@ module tb_dma_rd_engine;
     reg        stall_en = 1'b0;
     reg [31:0] seed = 32'd1;
 
-    // ---------------------------------------------------------------
     // Comandos
-    // ---------------------------------------------------------------
     localparam MAXC = 256;
     reg [31:0]   c_addr   [0:MAXC-1];
     reg [CW-1:0] c_nbytes [0:MAXC-1];
@@ -55,9 +53,7 @@ module tb_dma_rd_engine;
     always @(posedge clk)
         if (rd_cmd_valid && rd_cmd_ready) cmd_idx <= cmd_idx + 1;
 
-    // ---------------------------------------------------------------
     // AXI
-    // ---------------------------------------------------------------
     wire [31:0] m_araddr, s_araddr, m_rdata, s_rdata;
     wire [7:0]  m_arlen, s_arlen;
     wire [2:0]  s_arsize;
@@ -169,9 +165,7 @@ module tb_dma_rd_engine;
         .rready(s_rready)
     );
 
-    // ---------------------------------------------------------------
     // Captura das escritas no buffer: [sel][bank][row][word]
-    // ---------------------------------------------------------------
     reg [31:0] cap   [0:4*T*WPR-1];
     integer    wcnt  [0:4*T-1];       // escritas por linha desde o ultimo rd_done
     integer    errors = 0;
@@ -238,9 +232,7 @@ module tb_dma_rd_engine;
         end
     end
 
-    // ---------------------------------------------------------------
     // Sequencia de teste
-    // ---------------------------------------------------------------
     integer slot = 0;     // gira (sel, bank, row) para nao sobrescrever cedo
 
     task add_cmd;

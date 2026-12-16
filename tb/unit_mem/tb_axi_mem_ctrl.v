@@ -40,9 +40,7 @@ module tb_axi_mem_ctrl;
     reg        stall_en = 1'b0;
     reg [31:0] seed     = 32'd1;
 
-    // =================================================================
     // Master do TB
-    // =================================================================
     reg  [ID_W-1:0] awid = 0, arid = 0;
     reg  [31:0]     awaddr = 0, araddr = 0, wdata = 0;
     reg  [7:0]      awlen = 0, arlen = 0;
@@ -121,9 +119,7 @@ module tb_axi_mem_ctrl;
         .rready(s_rready)
     );
 
-    // =================================================================
     // Referencia e apoio
-    // =================================================================
     reg [31:0] golden [0:MEM_WORDS-1];
     integer    errors = 0;
     integer    checks = 0;
@@ -168,9 +164,7 @@ module tb_axi_mem_ctrl;
         end
     endtask
 
-    // =================================================================
     // Escrita: len+1 beats com wbuf/sbuf, AW e W juntos, BREADY desde o inicio
-    // =================================================================
     reg [31:0]      wbuf [0:15];
     reg [3:0]       sbuf [0:15];
     integer         w_start_cyc, w_aw_cyc, w_first_cyc, w_last_cyc, w_b_cyc, w_nbeats;
@@ -260,9 +254,7 @@ module tb_axi_mem_ctrl;
         end
     endtask
 
-    // =================================================================
     // Leitura: guarda todos os beats; RREADY desde o ARVALID
-    // =================================================================
     reg [31:0] rbuf  [0:15];
     reg [1:0]  rrbuf [0:15];
     integer    r_n, r_start_cyc, r_ar_cyc, r_first_cyc, r_last_cyc, r_bad_last, r_bad_id;
@@ -356,9 +348,7 @@ module tb_axi_mem_ctrl;
         end
     endtask
 
-    // =================================================================
     // Testes
-    // =================================================================
     integer    i, len, s, it, l_arv, l_hs, w_ov, diff, t_aw, t_ar;
     integer    n_aw_first = 0, n_ar_first = 0;
     reg [31:0] a, a2, v;
@@ -413,9 +403,7 @@ module tb_axi_mem_ctrl;
         rst_n <= 1'b1;
         repeat (3) @(posedge clk);
 
-        // ---------------------------------------------------------
         // 1. Bursts de 1 a 16 beats
-        // ---------------------------------------------------------
         for (len = 0; len < 16; len = len + 1) begin
             a = BASE + len * 32'h400 + 4 * ((len * 3) % 16);
             fill_wbuf(4'hF);
@@ -427,9 +415,7 @@ module tb_axi_mem_ctrl;
         end
         check_mem_all("teste 1");
 
-        // ---------------------------------------------------------
         // 2. WSTRB parcial
-        // ---------------------------------------------------------
         for (s = 0; s < 16; s = s + 1) begin
             a = BASE + 32'h5000 + 4 * s;
             wbuf[0] = 32'h1122_3344; sbuf[0] = 4'hF;
@@ -455,11 +441,9 @@ module tb_axi_mem_ctrl;
         check_mem_all("teste 2");
 
         if (!stall_en) begin
-            // -----------------------------------------------------
             // 3 e 4. Leitura: 1 beat por ciclo e latencia L
             //   L     = ciclos do ARVALID subir ate o 1o RVALID (como na MAS 4.4)
             //   L_HS  = ciclos do handshake de AR ate o 1o RVALID (MAS 12.2: 2)
-            // -----------------------------------------------------
             a = BASE + 32'h6000;
             rd_burst(a, 15, 3'b010, 2'b01, 1);
             check_read(a, 15, 1);
@@ -470,10 +454,8 @@ module tb_axi_mem_ctrl;
             $display("MEDIDA L=%0d L_HS=%0d (leitura de 16 beats em %0d ciclos depois do 1o)",
                      l_arv, l_hs, r_last_cyc - r_first_cyc + 1);
 
-            // -----------------------------------------------------
             // 3 e 5. Escrita: 1 beat por ciclo e custo fixo W_OV
             //   W_OV = (ciclos do AWVALID subir ate o handshake de B, inclusive) - beats
-            // -----------------------------------------------------
             for (i = 0; i < 5; i = i + 1) begin
                 len = (i == 0) ? 0 : (i == 1) ? 1 : (i == 2) ? 3 : (i == 3) ? 7 : 15;
                 a = BASE + 32'h6400 + 32'h80 * i;
@@ -489,9 +471,7 @@ module tb_axi_mem_ctrl;
             check_mem_all("testes 3 a 5");
         end
 
-        // ---------------------------------------------------------
         // 6. SLVERR: fora do perfil e fora da faixa, memoria intacta
-        // ---------------------------------------------------------
         err_case(BASE + 32'h7000, 3, 3'b000, 2'b01);   // AxSIZE = 1 byte
         err_case(BASE + 32'h7000, 3, 3'b001, 2'b01);   // AxSIZE = 2 bytes
         err_case(BASE + 32'h7000, 3, 3'b011, 2'b01);   // AxSIZE = 8 bytes
@@ -502,9 +482,7 @@ module tb_axi_mem_ctrl;
         err_case(BASE + 32'hFFF0,  7, 3'b010, 2'b01);   // comeca dentro e termina fora
         check_mem_all("teste 6 (memoria intacta)");
 
-        // ---------------------------------------------------------
         // 7. addr[31:28] nao e decodificado (quem separa os slaves e o xbar)
-        // ---------------------------------------------------------
         wbuf[0] = 32'hC0FF_EE01; sbuf[0] = 4'hF;
         wr_burst(32'h2000_0100, 0, 3'b010, 2'b01, 0);
         check_write_ok(0, 0);
@@ -514,9 +492,7 @@ module tb_axi_mem_ctrl;
         rd_burst(32'h0000_0100, 0, 3'b010, 2'b01, 0);
         check_read(32'h0000_0100, 0, 0);
 
-        // ---------------------------------------------------------
         // 8. AR e AW pendentes no mesmo ciclo
-        // ---------------------------------------------------------
         for (it = 0; it < 4; it = it + 1) begin
             a  = BASE + 32'h8000 + 32'h100 * it;     // escrita
             a2 = BASE + 32'h9000 + 32'h100 * it;     // leitura
@@ -560,9 +536,7 @@ module tb_axi_mem_ctrl;
         end
         check_mem_all("teste 8");
 
-        // ---------------------------------------------------------
         // Fim
-        // ---------------------------------------------------------
         repeat (10) @(posedge clk);
         expect_eq("violacoes do axi_checker (master)", u_chk_m.violations, 0);
         expect_eq("violacoes do axi_checker (DUT)", u_chk_s.violations, 0);

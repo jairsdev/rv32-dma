@@ -114,9 +114,7 @@ module axi_checker #(
             aw_open   <= 1'b0; aw_len <= 8'd0;
             w_closed  <= 1'b0; w_beat <= 0;   w_len_seen <= 0;
         end else begin
-            // ---------------------------------------------------------
             // Estabilidade de VALID e payload (IHI0022E A3.2)
-            // ---------------------------------------------------------
             if (p_awvalid && !p_awready) begin
                 if (!awvalid) report("AWVALID caiu sem handshake");
                 else if (awaddr != p_awaddr || awlen != p_awlen || awid != p_awid)
@@ -143,9 +141,7 @@ module axi_checker #(
                     report("payload de R mudou antes do handshake");
             end
 
-            // ---------------------------------------------------------
             // Perfil (MAS 4.2)
-            // ---------------------------------------------------------
             if (CHECK_PROFILE != 0) begin
                 if (ar_hs) begin
                     if (arburst != 2'b01) report("ARBURST diferente de INCR");
@@ -163,9 +159,7 @@ module axi_checker #(
                 end
             end
 
-            // ---------------------------------------------------------
             // Leitura: 1 em andamento, beats = ARLEN + 1, RLAST no ultimo
-            // ---------------------------------------------------------
             if (ar_hs) begin
                 ar_count = ar_count + 1;
                 if (rd_open && !(r_hs && rlast))
@@ -194,9 +188,7 @@ module axi_checker #(
                 rd_beat <= 0;
             end
 
-            // ---------------------------------------------------------
             // Escrita: 1 em andamento, beats = AWLEN + 1, B depois de tudo
-            // ---------------------------------------------------------
             if (aw_hs) begin
                 aw_count = aw_count + 1;
                 if (aw_open)
