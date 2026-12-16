@@ -1,4 +1,5 @@
 `timescale 1ns/1ps
+`default_nettype none
 
 module pe #(
     // So para a demonstracao do UVM (plano de verificacao, 13.1): com o define
@@ -49,3 +50,5 @@ module pe #(
     end
 
 endmodule
+
+`default_nettype wire

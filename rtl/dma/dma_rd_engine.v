@@ -64,9 +64,7 @@ module dma_rd_engine #(
     output wire [31:0]   buf_wdata
 );
 
-    // -----------------------------------------------------------------
     // Constantes
-    // -----------------------------------------------------------------
     localparam [1:0] R_IDLE = 2'd0,
                      R_AR   = 2'd1,
                      R_DATA = 2'd2,
@@ -75,9 +73,7 @@ module dma_rd_engine #(
     localparam [WW-1:0] LAST_WORD = WPR - 1;
     localparam QW = 32 + CW + 1 + 1 + IW;     // largura do comando na fila
 
-    // -----------------------------------------------------------------
     // Fila de 1 comando
-    // -----------------------------------------------------------------
     wire          q_valid;
     wire [QW-1:0] q_data;
     reg           load;              // strobe: fila -> comando corrente
@@ -106,9 +102,7 @@ module dma_rd_engine #(
     wire [4:0] q_nwords     = {2'd0, q_nwords_sum[4:2]};
     wire       q_is_pad     = (q_nbytes == {CW{1'b0}});
 
-    // -----------------------------------------------------------------
     // Registradores
-    // -----------------------------------------------------------------
     reg [1:0]    state_q, state_d;
 
     reg          cur_sel_q;
@@ -128,9 +122,7 @@ module dma_rd_engine #(
     reg          rd_done_q;
     reg          rd_err_q;
 
-    // -----------------------------------------------------------------
     // Divisao em segmentos: uma instancia, alimentada pelo proximo segmento
-    // -----------------------------------------------------------------
     reg          seg_advance;     // strobe: proximo segmento da mesma linha
 
     wire [31:0] next_seg_addr = seg_advance ? (seg_addr_q + {25'd0, seg_len_q, 2'b00})
@@ -149,9 +141,7 @@ module dma_rd_engine #(
     wire more_segs = (rest_q != seg_len_q);
     wire beat      = m_rvalid & m_rready_q;
 
-    // -----------------------------------------------------------------
     // Proximo estado e strobes
-    // -----------------------------------------------------------------
     reg line_end;     // ultima palavra da linha escrita neste ciclo
 
     // Destino ao carregar um comando da fila (ou R_IDLE se vazia)
@@ -213,9 +203,7 @@ module dma_rd_engine #(
         else        state_q <= state_d;
     end
 
-    // -----------------------------------------------------------------
     // Datapath: comando corrente
-    // -----------------------------------------------------------------
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             cur_sel_q    <= 1'b0;
@@ -284,9 +272,7 @@ module dma_rd_engine #(
         end
     end
 
-    // -----------------------------------------------------------------
     // Alinhamento e mascara de padding (MAS 10.1)
-    // -----------------------------------------------------------------
     wire [31:0] shifted = m_rdata >> {cur_off_q, 3'b000};
     wire [31:0] lanes_masked;
 
@@ -300,9 +286,7 @@ module dma_rd_engine #(
         end
     endgenerate
 
-    // -----------------------------------------------------------------
     // Saidas
-    // -----------------------------------------------------------------
     assign m_araddr  = seg_addr_q;
     assign m_arlen   = arlen_q;
     assign m_arvalid = m_arvalid_q;

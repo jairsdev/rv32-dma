@@ -66,9 +66,7 @@ module dma_load #(
     input  wire          rd_idle
 );
 
-    // -----------------------------------------------------------------
     // Constantes
-    // -----------------------------------------------------------------
     localparam [2:0] L_IDLE       = 3'd0,
                      L_WAIT_BANK  = 3'd1,
                      L_ROW        = 3'd2,
@@ -86,9 +84,7 @@ module dma_load #(
     localparam SEL_A = 1'b0,
                SEL_B = 1'b1;
 
-    // -----------------------------------------------------------------
     // Registradores
-    // -----------------------------------------------------------------
     reg [2:0]     state_q, state_d;
     reg [15:0]    i0_q, j0_q, k0_q;       // canto do bloco atual
     reg [IW-1:0]  r_q;                    // linha dentro do bloco
@@ -99,9 +95,7 @@ module dma_load #(
     reg [31:0]    ptr_b_q;                // endereco da linha atual de B
     reg [RDW-1:0] rows_done_q;            // linhas do bloco ja escritas
 
-    // -----------------------------------------------------------------
     // Logica combinacional de apoio
-    // -----------------------------------------------------------------
 
     // Extensao valida do bloco em cada dimensao
     wire [CW-1:0] a_rows;   // linhas validas de A: min(T, M - i0)
@@ -145,9 +139,7 @@ module dma_load #(
     wire [31:0] tile_step_a = {14'd0, stride_a} << IW;
     wire [31:0] tile_step_b = {14'd0, stride_b} << IW;
 
-    // -----------------------------------------------------------------
     // Proximo estado e strobes de acao
-    // -----------------------------------------------------------------
     reg op_init;       // comeco da operacao
     reg claim;         // banco ld_ptr -> LOADING; comeco do bloco
     reg row_fire;      // linha aceita pelo motor
@@ -228,9 +220,7 @@ module dma_load #(
         else        state_q <= state_d;
     end
 
-    // -----------------------------------------------------------------
     // Datapath: indices do bloco e ponteiros de linha (MAS 10.4)
-    // -----------------------------------------------------------------
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             i0_q     <= 16'd0;
@@ -300,9 +290,7 @@ module dma_load #(
             rows_done_q <= rows_done_q + {{(RDW-1){1'b0}}, 1'b1};
     end
 
-    // -----------------------------------------------------------------
     // Saidas
-    // -----------------------------------------------------------------
     assign rd_cmd_valid  = (state_q == L_ROW) & ~stop;
     assign rd_cmd_addr   = (sel_q == SEL_B) ? ptr_b_q : ptr_a_q;
     assign rd_cmd_nbytes = row_valid ? row_bytes : {CW{1'b0}};

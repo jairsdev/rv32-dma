@@ -37,6 +37,9 @@
 ../rtl/accel/pe.v
 ../rtl/accel/accel.v
 ../rtl/top/top.v
+// Codigo de teste reaproveitado (plano 7.11): stall sob MM_STALL e checkers AXI do top_tb
+../tb/common/axi_rand_stall.v
+../tb/common/axi_checker.v
 // Verificacao: pacotes na ordem de dependencia
 ../sw/mailbox_pkg.sv
 ../verif/agents/mm_agent/mm_if.sv

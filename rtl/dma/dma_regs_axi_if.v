@@ -60,9 +60,7 @@ module dma_regs_axi_if #(
     // s_awburst/s_arburst nao mudam a resposta: com AxLEN = 0 o tipo de burst
     // e irrelevante (MAS 6.2 so trata AxLEN e AxSIZE).
 
-    // =================================================================
     // FSM de escrita: WS_IDLE -> WS_DATA -> WS_RESP -> WS_IDLE
-    // =================================================================
     localparam [1:0] WS_IDLE = 2'd0,
                      WS_DATA = 2'd1,
                      WS_RESP = 2'd2;
@@ -125,9 +123,7 @@ module dma_regs_axi_if #(
     assign reg_wr_data = s_wdata;
     assign reg_wr_strb = s_wstrb;
 
-    // =================================================================
     // FSM de leitura: RS_IDLE -> RS_DATA -> RS_IDLE
-    // =================================================================
     localparam RS_IDLE = 1'b0,
                RS_DATA = 1'b1;
 

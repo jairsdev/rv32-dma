@@ -1,19 +1,43 @@
-# teste;seed[;NUM_JOBS]   (uma execucao por linha; usado por make regress)
-# Plano UVM, secao 10: os dirigidos com seed 1 e o mm_rand_test com 10 seeds fixas
+# teste;seed[;NUM_JOBS[;PLUSARGS]]   (uma execucao por linha; usado por make regress)
+# Plano UVM, secao 10. Roda igual nas 6 configuracoes (T = 2, 4, 8 x PP = 0, 1).
+# PLUSARGS com +STALL liga a backpressure no M1 e na S0 (top.v com MM_STALL); o
+# log desses runs termina em _stall. As seeds novas (NEW_SEEDS) entram no fim,
+# geradas pelo Makefile para o mm_rand_test.
+#
+# dirigidos
 mm_smoke_test;1
 mm_cases_test;1
 mm_edge_dims_test;1
+mm_edge_dims_test;2;;+STALL
 mm_dim_cross_test;1
+mm_dim_mn_test;1
 mm_data_test;1
 mm_wait_modes_test;1
+mm_wait_modes_test;2;;+STALL
 mm_golden_test;1
+mm_addr_test;1
+mm_addr_test;2;;+STALL
+mm_err_test;1
+mm_err_test;2;;+STALL
+mm_soft_reset_test;1
+mm_soft_reset_test;2;;+STALL
+mm_busy_wr_test;1
+mm_busy_wr_test;2;;+STALL
+mm_reset_test;1
+mm_reset_test;2;;+STALL
+# aleatorio com todos os desfechos
+mm_rand_full_test;1;40
+mm_rand_full_test;2;40;+STALL
+mm_rand_full_test;3;40
+mm_rand_full_test;4;40;+STALL
+# aleatorio (10 seeds fixas; metade com +STALL)
 mm_rand_test;1;30
 mm_rand_test;2;30
 mm_rand_test;3;30
 mm_rand_test;4;30
 mm_rand_test;5;30
-mm_rand_test;42;30
-mm_rand_test;777;30
-mm_rand_test;1234;30
-mm_rand_test;99999;30
-mm_rand_test;20261213;30
+mm_rand_test;42;30;+STALL
+mm_rand_test;777;30;+STALL
+mm_rand_test;1234;30;+STALL
+mm_rand_test;99999;30;+STALL
+mm_rand_test;20261213;30;+STALL

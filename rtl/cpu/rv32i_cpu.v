@@ -1,4 +1,5 @@
 `timescale 1ns/1ps
+`default_nettype none
 
 // CPU RISC-V RV32I multiciclo (README, secoes 1, 2 e 4.1).
 // - Porta I (fetch) e Porta D (load/store) com handshake valid/ready: a CPU
@@ -123,3 +124,5 @@ module rv32i_cpu #(
                                         (4'b0001 << alu_out[1:0]);      // sb
 
 endmodule
+
+`default_nettype wire

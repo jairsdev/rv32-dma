@@ -1,16 +1,17 @@
 `timescale 1ns/1ps
+`default_nettype none
 // Banco de registradores RV32I: 32 x 32 bits, 2 leituras (rs1, rs2), 1 escrita (rd)
 // x0 é fixo em zero.
 module reg_bank (
-    input         clk,
-    input         rst_n,
-    input         we,
-    input  [4:0]  rs1,
-    input  [4:0]  rs2,
-    input  [4:0]  rd,
-    input  [31:0] wr_rd,
-    output [31:0] rs1_o,
-    output [31:0] rs2_o
+    input wire         clk,
+    input wire         rst_n,
+    input wire         we,
+    input wire  [4:0]  rs1,
+    input wire  [4:0]  rs2,
+    input wire  [4:0]  rd,
+    input wire  [31:0] wr_rd,
+    output wire [31:0] rs1_o,
+    output wire [31:0] rs2_o
 );
     reg [31:0] mem [31:0];
 
@@ -30,3 +31,5 @@ module reg_bank (
         end
     end
 endmodule
+
+`default_nettype wire

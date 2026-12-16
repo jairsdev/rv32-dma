@@ -1,16 +1,9 @@
 #!/usr/bin/env python3
-"""Modelo comum dos diagramas: um Diagram gera .drawio (editavel) e .svg (renderiza no GitHub).
-
-Vertices e arestas sao posicionados em coordenadas absolutas. As arestas recebem os
-pontos de saida/entrada (a, b) na borda dos blocos e waypoints opcionais; o draw.io
-recebe isso como exitX/entryX relativos e o SVG desenha a mesma polilinha ortogonal.
-O XML do draw.io e emitido sem compressao para ser editavel e versionavel.
-"""
 import html
 import re
 import xml.etree.ElementTree as ET
 
-# ---------------------------------------------------------------- estilos
+# estilos
 BASE = "whiteSpace=wrap;html=1;fontSize=12;fontStyle=1;"
 ST_MASTER = BASE + "rounded=1;fillColor=#0E8FB4;strokeColor=#0B6F8A;fontColor=#FFFFFF;"
 ST_ADAPTER = BASE + "rounded=1;fillColor=#1CC0DD;strokeColor=#119BB3;fontColor=#FFFFFF;"
@@ -107,7 +100,7 @@ class Diagram:
         self.cells = []   # ("v", attrs, geom) | ("e", attrs, (a, b, via, offset))
         self.geom = {}    # id -> (x, y, w, h)
 
-    # ------------------------------------------------------------ modelo
+    # modelo
     def vertex(self, cid, label, x, y, w, h, style):
         self.geom[cid] = (x, y, w, h)
         self.cells.append(("v", dict(id=cid, value=label, style=style), (x, y, w, h)))
@@ -121,7 +114,7 @@ class Diagram:
         self.cells.append(("e", dict(id=cid, value=label, style=style, source=src, target=dst),
                            (a, b, list(via), offset)))
 
-    # ------------------------------------------------------------ draw.io
+    # draw.io
     def build_drawio(self):
         ids = [a["id"] for _, a, _ in self.cells]
         assert len(ids) == len(set(ids)), "ids duplicados"
@@ -163,7 +156,7 @@ class Diagram:
     def write_drawio(self, path):
         self.build_drawio().write(path, encoding="utf-8", xml_declaration=False)
 
-    # ------------------------------------------------------------ SVG
+    # SVG
     def _route(self, src, a, b, via):
         """Polilinha ortogonal: insere cotovelos onde dois pontos nao estao alinhados."""
         out = [a]

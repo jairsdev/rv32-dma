@@ -67,9 +67,7 @@ module dma_wr_engine #(
     input  wire [31:0]   c_rdata
 );
 
-    // -----------------------------------------------------------------
     // Constantes
-    // -----------------------------------------------------------------
     localparam [1:0] W_IDLE = 2'd0,
                      W_ADDR = 2'd1,
                      W_DATA = 2'd2,
@@ -77,9 +75,7 @@ module dma_wr_engine #(
 
     localparam QW = 32 + CW + IW;     // largura do comando na fila
 
-    // -----------------------------------------------------------------
     // Fila de 1 comando
-    // -----------------------------------------------------------------
     wire          q_valid;
     wire [QW-1:0] q_data;
     reg           load;               // strobe: fila -> comando corrente
@@ -101,9 +97,7 @@ module dma_wr_engine #(
 
     assign {q_addr, q_nwords, q_row} = q_data;
 
-    // -----------------------------------------------------------------
     // Registradores
-    // -----------------------------------------------------------------
     reg [1:0]    state_q, state_d;
 
     reg [IW-1:0] cur_row_q;
@@ -125,9 +119,7 @@ module dma_wr_engine #(
     reg          wr_done_q;
     reg          wr_err_q;
 
-    // -----------------------------------------------------------------
     // Divisao em segmentos
-    // -----------------------------------------------------------------
     reg          seg_advance;
 
     wire [31:0] next_seg_addr = seg_advance ? (seg_addr_q + {25'd0, seg_len_q, 2'b00})
@@ -146,9 +138,7 @@ module dma_wr_engine #(
 
     wire more_segs = (rest_q != seg_len_q);
 
-    // -----------------------------------------------------------------
     // Fila de dados de C e canal W
-    // -----------------------------------------------------------------
     wire [31:0] fifo_head;
     wire [1:0]  fifo_count;
 
@@ -163,9 +153,7 @@ module dma_wr_engine #(
     wire aw_ok   = aw_done_q | aw_hs;
     wire w_ok    = w_done_q  | (w_beat & wlast);
 
-    // -----------------------------------------------------------------
     // Proximo estado e strobes
-    // -----------------------------------------------------------------
     reg line_end;
 
     always @(*) begin
@@ -243,11 +231,9 @@ module dma_wr_engine #(
         end
     end
 
-    // -----------------------------------------------------------------
     // Busca de C (MAS 10.2)
     // c_rd sai quando cabe na fila: ocupacao + em voo - beat deste ciclo < 2.
     // No load, a coluna 0 da nova linha e buscada no mesmo ciclo.
-    // -----------------------------------------------------------------
     wire [2:0] fifo_after = {1'b0, fifo_count} + {2'd0, c_rd_q} - {2'd0, w_beat};
     wire       credit     = (fifo_after < 3'd2);
     wire       fetching   = (state_q != W_IDLE) & (col_q < cur_nwords_q) & credit;
@@ -282,9 +268,7 @@ module dma_wr_engine #(
         .count     (fifo_count)
     );
 
-    // -----------------------------------------------------------------
     // Segmento corrente e contador de beats de W
-    // -----------------------------------------------------------------
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             seg_addr_q <= 32'd0;
@@ -308,9 +292,7 @@ module dma_wr_engine #(
             w_cnt_q <= w_cnt_q - 5'd1;
     end
 
-    // -----------------------------------------------------------------
     // Saidas AXI registradas a partir do proximo estado
-    // -----------------------------------------------------------------
     always @(posedge clk or negedge rst_n) begin
         if (!rst_n) begin
             m_awvalid_q <= 1'b0;
@@ -335,9 +317,7 @@ module dma_wr_engine #(
         end
     end
 
-    // -----------------------------------------------------------------
     // Saidas
-    // -----------------------------------------------------------------
     assign m_awaddr  = seg_addr_q;
     assign m_awlen   = awlen_q;
     assign m_awvalid = m_awvalid_q;

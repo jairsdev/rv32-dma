@@ -25,57 +25,67 @@ CDNS-UVM-1.2 (24.09-s013)
       (Specify +UVM_NO_RELNOTES to turn off this notice)
 
 UVM_INFO @ 0: reporter [RNTST] Running test mm_smoke_test...
-UVM_INFO ../verif/tests/mm_base_test.sv(41) @ 0: uvm_test_top [TEST] configuracao: T=4 PINGPONG=1 fw_hex=../build/fw/firmware.hex job_timeout=1000000 poll=16  ACTIVE
+UVM_INFO ../verif/tests/mm_base_test.sv(64) @ 0: uvm_test_top [TEST] configuracao: T=4 PINGPONG=1 fw_hex=../build/fw/firmware.hex job_timeout=auto poll=16 stall=0 cyc_kr=14.0 cyc_k0=400  ACTIVE timeout_global=250000000 ns
 UVM_INFO /cadence/XCELIUM2409/tools/methodology/UVM/CDNS-1.2/sv/src/base/uvm_root.svh(605) @ 0: reporter [UVMTOP] UVM testbench topology:
 ------------------------------------------------------------------
 Name                       Type                        Size  Value
 ------------------------------------------------------------------
-uvm_test_top               mm_smoke_test               -     @1728
-  env                      mm_env                      -     @1798
-    agent                  mm_agent                    -     @1853
-      drv                  mm_driver                   -     @2641
-        rsp_port           uvm_analysis_port           -     @2741
-        seq_item_port      uvm_seq_item_pull_port      -     @2691
-      mon                  mm_monitor                  -     @1956
-        ap                 uvm_analysis_port           -     @2794
-      sqr                  uvm_sequencer               -     @1987
-        rsp_export         uvm_analysis_export         -     @2048
-        seq_item_export    uvm_seq_item_pull_imp       -     @2610
+uvm_test_top               mm_smoke_test               -     @1778
+  env                      mm_env                      -     @1848
+    agent                  mm_agent                    -     @1904
+      drv                  mm_driver                   -     @2693
+        rsp_port           uvm_analysis_port           -     @2793
+        seq_item_port      uvm_seq_item_pull_port      -     @2743
+      mon                  mm_monitor                  -     @2008
+        ap                 uvm_analysis_port           -     @2846
+      sqr                  uvm_sequencer               -     @2039
+        rsp_export         uvm_analysis_export         -     @2100
+        seq_item_export    uvm_seq_item_pull_imp       -     @2662
         arbitration_queue  array                       0     -    
         lock_queue         array                       0     -    
         num_last_reqs      integral                    32    'd1  
         num_last_rsps      integral                    32    'd1  
-    ref_model              mm_ref_model                -     @1884
-      analysis_export      uvm_analysis_imp            -     @2865
-      ap                   uvm_analysis_port           -     @2915
-    scoreboard             mm_scoreboard               -     @1915
-      exp_fifo             uvm_tlm_analysis_fifo #(T)  -     @3231
-        analysis_export    uvm_analysis_imp            -     @3476
-        get_ap             uvm_analysis_port           -     @3426
-        get_peek_export    uvm_get_peek_imp            -     @3328
-        put_ap             uvm_analysis_port           -     @3377
-        put_export         uvm_put_imp                 -     @3279
-      obs_fifo             uvm_tlm_analysis_fifo #(T)  -     @2947
-        analysis_export    uvm_analysis_imp            -     @3199
-        get_ap             uvm_analysis_port           -     @3149
-        get_peek_export    uvm_get_peek_imp            -     @3049
-        put_ap             uvm_analysis_port           -     @3099
-        put_export         uvm_put_imp                 -     @2999
+    ref_model              mm_ref_model                -     @1935
+      analysis_export      uvm_analysis_imp            -     @2917
+      ap                   uvm_analysis_port           -     @2967
+    scoreboard             mm_scoreboard               -     @1966
+      exp_fifo             uvm_tlm_analysis_fifo #(T)  -     @3283
+        analysis_export    uvm_analysis_imp            -     @3528
+        get_ap             uvm_analysis_port           -     @3478
+        get_peek_export    uvm_get_peek_imp            -     @3380
+        put_ap             uvm_analysis_port           -     @3429
+        put_export         uvm_put_imp                 -     @3331
+      obs_fifo             uvm_tlm_analysis_fifo #(T)  -     @2999
+        analysis_export    uvm_analysis_imp            -     @3251
+        get_ap             uvm_analysis_port           -     @3201
+        get_peek_export    uvm_get_peek_imp            -     @3101
+        put_ap             uvm_analysis_port           -     @3151
+        put_export         uvm_put_imp                 -     @3051
 ------------------------------------------------------------------
 
-UVM_INFO ../verif/agents/mm_agent/mm_driver.sv(104) @ 115000: uvm_test_top.env.agent.drv [DRV] job 1 entregue: 6x5x7 (MxKxN) flags=1 modo=RANDOM
-UVM_INFO ../verif/agents/mm_agent/mm_monitor.sv(98) @ 7995000: uvm_test_top.env.agent.mon [MON] observado: job 1 6x5x7 (MxKxN) flags=1 STATUS=02 W1C=00 CYCLES=313 CYC_COMPUTE=88 INFO=12200804 irq_seen=1        
+UVM_INFO ../verif/agents/mm_agent/mm_driver.sv(144) @ 115000: uvm_test_top.env.agent.drv [DRV] job 1 entregue: job 6x5x7 (MxKxN) flags=1 modo=RANDOM A=10001000 B=10004000 C=10008000
+  A:
+    [  -85   -3   -7  -66  -33 ]
+    [ -104  -62 -123  -93  111 ]
+    ...
+  B:
+    [  -13  -21   69   75    6   75  -24 ]
+    [  -97 -114   42   30  -50   68   -6 ]
+    ...
+UVM_INFO ../verif/agents/mm_agent/mm_monitor.sv(163) @ 7995000: uvm_test_top.env.agent.mon [MON] observado: job 1 6x5x7 (MxKxN) flags=1 A=10001000 B=10004000 C=10008000 STATUS=02 W1C=00 CYCLES=313 CYC_COMPUTE=88 INFO=12200804 WAIT=1 irq_seen=1 disputa=0 mudancas=49        
   C[0][0]=5090 C[M-1][N-1]=3259 min=-19211 max=15868 guarda=deadbeef
-UVM_ERROR ../verif/env/mm_scoreboard.sv(58) @ 7995000: uvm_test_top.env.scoreboard [SB_C] job 1 C[0][0]: esperado=5089 (0x000013e1) obtido=5090 (0x000013e2)
-UVM_ERROR ../verif/env/mm_scoreboard.sv(58) @ 7995000: uvm_test_top.env.scoreboard [SB_C] job 1 C[0][4]: esperado=210 (0x000000d2) obtido=211 (0x000000d3)
-UVM_ERROR ../verif/env/mm_scoreboard.sv(58) @ 7995000: uvm_test_top.env.scoreboard [SB_C] job 1 C[4][0]: esperado=-16716 (0xffffbeb4) obtido=-16715 (0xffffbeb5)
-UVM_ERROR ../verif/env/mm_scoreboard.sv(58) @ 7995000: uvm_test_top.env.scoreboard [SB_C] job 1 C[4][4]: esperado=-607 (0xfffffda1) obtido=-606 (0xfffffda2)
-UVM_INFO ../verif/agents/mm_agent/mm_driver.sv(72) @ 8915000: uvm_test_top.env.agent.drv [DRV] MB_EXIT confirmado pelo firmware
-UVM_INFO /cadence/XCELIUM2409/tools/methodology/UVM/CDNS-1.2/sv/src/base/uvm_objection.svh(1271) @ 9915000: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
-UVM_INFO ../verif/agents/mm_agent/mm_monitor.sv(130) @ 9915000: uvm_test_top.env.agent.mon [MON] jobs publicados: 1
-UVM_INFO ../verif/env/mm_scoreboard.sv(108) @ 9915000: uvm_test_top.env.scoreboard [SB] SB: jobs comparados=1 acertos=0 divergencias=1 elementos=42 elementos errados=4 pendentes=0
-==== TEST FAIL ====  mm_smoke_test  seed=1  UVM_ERROR=4  UVM_FATAL=0  jobs=1
-UVM_INFO /cadence/XCELIUM2409/tools/methodology/UVM/CDNS-1.2/sv/src/base/uvm_report_catcher.svh(705) @ 9915000: reporter [UVM/REPORT/CATCHER] 
+UVM_ERROR ../verif/env/mm_scoreboard.sv(118) @ 7995000: uvm_test_top.env.scoreboard [SB_C] job 1 C[0][0]: esperado=5089 (0x000013e1) obtido=5090 (0x000013e2)
+UVM_ERROR ../verif/env/mm_scoreboard.sv(118) @ 7995000: uvm_test_top.env.scoreboard [SB_C] job 1 C[0][4]: esperado=210 (0x000000d2) obtido=211 (0x000000d3)
+UVM_ERROR ../verif/env/mm_scoreboard.sv(118) @ 7995000: uvm_test_top.env.scoreboard [SB_C] job 1 C[4][0]: esperado=-16716 (0xffffbeb4) obtido=-16715 (0xffffbeb5)
+UVM_ERROR ../verif/env/mm_scoreboard.sv(118) @ 7995000: uvm_test_top.env.scoreboard [SB_C] job 1 C[4][4]: esperado=-607 (0xfffffda1) obtido=-606 (0xfffffda2)
+UVM_INFO ../verif/agents/mm_agent/mm_driver.sv(91) @ 8915000: uvm_test_top.env.agent.drv [DRV] MB_EXIT confirmado pelo firmware
+UVM_INFO /cadence/XCELIUM2409/tools/methodology/UVM/CDNS-1.2/sv/src/base/uvm_objection.svh(1271) @ 9935000: reporter [TEST_DONE] 'run' phase is ready to proceed to the 'extract' phase
+UVM_INFO ../verif/agents/mm_agent/mm_monitor.sv(228) @ 9935000: uvm_test_top.env.agent.mon [MON] jobs publicados: 1  descartados por reset: 0  menor job: 688 ciclos (polling a cada 16)
+UVM_INFO ../verif/env/mm_scoreboard.sv(257) @ 9935000: uvm_test_top.env.scoreboard [SB] SB: jobs comparados=1 acertos=0 divergencias=1 elementos=42 elementos errados=4 pendentes=0
+UVM_INFO ../verif/env/mm_scoreboard.sv(258) @ 9935000: uvm_test_top.env.scoreboard [SB] SB: desfechos: OC_OK=1 OC_ERR_DIM=0 OC_ERR_ALIGN=0 OC_ERR_READ=0 OC_ERR_WRITE=0 OC_ABORT=0
+UVM_INFO ../verif/env/mm_scoreboard.sv(260) @ 9935000: uvm_test_top.env.scoreboard [SB] SB: maior uso do teto de CYCLES = 15.9% (job 1 6x5x7 CYCLES=313 teto=1972)
+==== TEST FAIL ====  mm_smoke_test  seed=1  UVM_ERROR=4  UVM_FATAL=0  jobs=1  stall=0
+UVM_INFO /cadence/XCELIUM2409/tools/methodology/UVM/CDNS-1.2/sv/src/base/uvm_report_catcher.svh(705) @ 9935000: reporter [UVM/REPORT/CATCHER] 
 --- UVM Report catcher Summary ---
 
 
@@ -86,11 +96,11 @@ Number of caught UVM_FATAL reports   :    0
 Number of caught UVM_ERROR reports   :    0
 Number of caught UVM_WARNING reports :    0
 
-UVM_INFO /cadence/XCELIUM2409/tools/methodology/UVM/CDNS-1.2/sv/src/base/uvm_report_server.svh(851) @ 9915000: reporter [UVM/REPORT/SERVER] 
+UVM_INFO /cadence/XCELIUM2409/tools/methodology/UVM/CDNS-1.2/sv/src/base/uvm_report_server.svh(851) @ 9935000: reporter [UVM/REPORT/SERVER] 
 --- UVM Report Summary ---
 
 ** Report counts by severity
-UVM_INFO :   11
+UVM_INFO :   13
 UVM_WARNING :    0
 UVM_ERROR :    4
 UVM_FATAL :    0
@@ -98,7 +108,7 @@ UVM_FATAL :    0
 [DRV]     2
 [MON]     2
 [RNTST]     1
-[SB]     1
+[SB]     3
 [SB_C]     4
 [TEST]     1
 [TEST_DONE]     1
@@ -106,7 +116,7 @@ UVM_FATAL :    0
 [UVM/REPORT/CATCHER]     1
 [UVMTOP]     1
 
-Simulation complete via $finish(1) at time 9915 NS + 59
+Simulation complete via $finish(1) at time 9935 NS + 59
 /cadence/XCELIUM2409/tools/methodology/UVM/CDNS-1.2/sv/src/base/uvm_root.svh:543     $finish;
 xcelium> exit
 xmsim: *N,COVCGN: Coverage configuration file command "set_covergroup -new_instance_reporting" can be specified to improve the scoping and naming of covergroup instances. It may be noted that subsequent merging of a coverage database saved with this command and a coverage database saved without this command is not allowed.
@@ -114,9 +124,9 @@ xmsim: *N,COVCGN: Coverage configuration file command "set_covergroup -new_insta
 coverage setup:
   workdir  :  cov_work
   dutinst  :  top_tb(top_tb)
-  scope    :  scratch
+  scope    :  scratch_inject_bug
   testname :  mm_smoke_test_1
 
 coverage files:
-  model(design data) :  cov_work/scratch/icc_00000000_41755cd1.ucm
-  data               :  cov_work/scratch/mm_smoke_test_1/icc_00000000_41755cd1.ucd
+  model(design data) :  cov_work/scratch_inject_bug/icc_00dca634_46021e90.ucm
+  data               :  cov_work/scratch_inject_bug/mm_smoke_test_1/icc_00dca634_46021e90.ucd

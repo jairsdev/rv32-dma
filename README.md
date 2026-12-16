@@ -2,7 +2,7 @@
 
 Implementação em Verilog de um processador RISC-V RV32I com coprocessador de multiplicação matricial e controlador DMA baseado em systolic array, desenvolvido no Programa CI Digital da CEPEDI.
 
-> **Status:** ✅ Entregas 1 a 4 concluídas. O sistema completo ([`rtl/top/top.v`](rtl/top/top.v): CPU RV32I, crossbar AXI4 2×2, DMA, systolic array e DMEM) roda o firmware e passa no TB-TOP e no ambiente UVM ([`verif/`](verif/README.md)), com C conferido contra o reference model e contra o `model/golden.py`. Próximo passo: entrega final (síntese, relatório e apresentação).
+> **Status:** ✅ Projeto concluído (Entregas 1 a 4 + Entrega Final). O sistema completo ([`rtl/top/top.v`](rtl/top/top.v): CPU RV32I, crossbar AXI4 2×2, DMA, systolic array e DMEM) roda o firmware e passa no TB-TOP e no ambiente UVM ([`verif/`](verif/README.md)), com C conferido contra o reference model e contra o `model/golden.py`. Síntese lógica concluída no Cadence Genus 25.13 (GPDK045 45 nm) para T = 2, 4 e 8 em [`synth/reports/`](synth/reports/) e relatório técnico consolidado em [`docs/relatorio_tecnico.pdf`](docs/relatorio_tecnico.pdf).
 >
 > **Especificação do DMA:** a microarquitetura completa do DMA com AXI4 burst e prefetch (ping-pong) está no MAS [`docs/dma_mas.md`](docs/dma_mas.md). Onde este README e o MAS divergirem, vale o MAS.
 
@@ -117,14 +117,15 @@ Objetivo: garantir que o grupo entendeu o escopo e definiu como os módulos se c
 - [x] **Teste de erro 4 do MAS §16.4**: `ADDR_C = 0x2000_0000` (sem slave) volta DECERR do slave padrão do crossbar e o DMA termina com `ERR_CODE = 4` (`STATUS = 0x46`). Roda no TB-TOP (job 9), que também confere que o DECERR passou pela porta do DMA
 - [x] **UVM integrado** em [`verif/`](verif/README.md) (estrutura do [plano de verificação](docs/uvm/plano_verificacao_uvm.md); compila e roda com `make -C sim`)
   - [x] Agente com driver por backdoor (carga do firmware, A, B e caixa de correio) e monitor que lê A, B e C da DMEM; reference model SV e scoreboard com comparação automática de C, STATUS, INFO, CYC_COMPUTE, guarda e irq
-  - [x] Dimensões de 1 a 64 e valores variados: 8 testes (`mm_smoke_test`, `mm_cases_test`, `mm_edge_dims_test`, `mm_dim_cross_test`, `mm_data_test`, `mm_wait_modes_test`, `mm_rand_test` e `mm_golden_test`), com seed na linha de comando
+  - [x] Dimensões de 1 a 64, valores e endereços variados, erros (`ERR_CODE` 1–4), `SOFT_RESET`, escritas com `BUSY = 1`, reset no meio do job e backpressure AXI: 15 testes, com seed na linha de comando ([lista](verif/README.md#testes))
   - [x] Compara C com o golden model automaticamente: o `mm_golden_test` carrega A e B gerados pelo `model/golden.py` e confere C contra o `c_expected.hex` dele (9 vetores, até 64×64×64)
-  - [x] Regressão com 17 execuções em TEST PASS e **100 % de cobertura funcional** (180/180 bins) em [`sim/logs/regress.log`](sim/logs/regress.log)
+  - [x] Regressão nas 6 configurações (T = 2, 4, 8 × PP = 0, 1): **234 execuções em TEST PASS**, cobertura funcional 100 % por configuração (T = 8 com uma lacuna aceita) e cobertura de código medida, em [`sim/logs/regress.log`](sim/logs/regress.log). O fluxo inteiro roda com `make -C sim full` ([`sim/logs/full.log`](sim/logs/full.log))
+  - [x] Lacunas do [relatório de limitações](docs/uvm/analise_limitacoes/relatorio_limitacoes_verificacao.md) fechadas item a item em [`fechamento_lacunas.md`](docs/uvm/analise_limitacoes/fechamento_lacunas.md); autotestes do ambiente em [`sim/logs/envcheck/envcheck.log`](sim/logs/envcheck/envcheck.log) (15/15 OK)
   - [x] Falha injetada (`BUG=1`) detectada: `SB_C` nos elementos C[i0][j0] e TEST FAIL ([`sim/logs/inject_bug_mm_smoke_test_1.log`](sim/logs/inject_bug_mm_smoke_test_1.log))
 - [x] **Forma de onda do sistema completo**: a CPU configurando, o DMA movendo os dados, o systolic array calculando e C sendo gravado (enunciado §7). Em [`docs/waves/`](docs/waves/README.md), com os sinais da demonstração em [`sim/waves.tcl`](sim/waves.tcl):
 
   ![Operação completa no top-level](docs/img/wave_top_smoke.png)
-- [x] **Makefile** com os alvos do top e do UVM, para rodar tudo sem intervenção manual: `make tb_xbar tb_adapter tb_top` na raiz e `make -C sim compile run regress wave` (§6.3)
+- [x] **Makefile** com os alvos do top e do UVM, para rodar tudo sem intervenção manual: `make tb_xbar tb_adapter tb_top` na raiz e `make -C sim full` (fluxo completo) e `make -C sim compile run regress regress_all cov envcheck wave` (§6.3)
 
 ---
 
@@ -455,18 +456,25 @@ O [`rtl/top/top.v`](rtl/top/top.v) liga a CPU à IMEM (porta I local) e ao cross
 | `make tb_xbar` | PASS nas 4 execuções (sem backpressure e com 3 sementes): ~1900 checagens e ~1250 transações, com checker de protocolo nas 4 portas e scoreboard de rota |
 | `make tb_adapter` | PASS nos 4 modos (com e sem backpressure, W antes do AW no slave) |
 | `make tb_top` | `TB_TOP ... PASS (12 jobs)` em T = 2, 4, 8 × `PINGPONG` = 0, 1. Inclui o job 9, DECERR com `ERR_CODE = 4` (teste 4 da §16.4) |
-| `make -C sim regress` | Ambiente UVM: 17 execuções em TEST PASS e 100 % de cobertura funcional ([`sim/logs/regress.log`](sim/logs/regress.log)) |
+| `make -C sim full` | Ambiente UVM nas 6 configurações: 234 execuções em TEST PASS, cobertura funcional 100 % (T = 8 com uma lacuna aceita) e cobertura de código na união com bloco 95,79 %, estados 100 %, transições 98,65 % e expressão 87,50 % (lacunas aceitas) ([`sim/logs/full.log`](sim/logs/full.log), [`sim/logs/regress.log`](sim/logs/regress.log)) |
 
-O ambiente UVM está documentado em [`verif/README.md`](verif/README.md): arquivos, comandos, testes e o que o scoreboard confere. O resumo dos comandos (todos com Xcelium):
+O ambiente UVM está documentado em [`verif/README.md`](verif/README.md): arquivos, comandos, testes, o que o scoreboard confere e como ver a cobertura no IMC. O resumo dos comandos (todos com Xcelium/IMC, no WSL `cademics-novo`):
 
 ```
-make -C sim clean compile                          # monta o firmware e os vetores do golden.py e compila
+make -C sim full [NEW_SEEDS=5] [OPEN_IMC=1]        # TUDO: 6 configuracoes, cobertura, portoes, envcheck,
+                                                   # inject_bug e TBs da raiz; resumo em sim/logs/full.log
+make -C sim compile [T=4 PP=1]                     # firmware, vetores do golden.py e compilacao
 make -C sim run TEST=mm_smoke_test SEED=1          # um teste; veredito "==== TEST PASS ====" no fim do log
-make -C sim run TEST=mm_rand_test SEED=1234 COV=1  # aleatório com seed e cobertura
-make -C sim regress                                # todos os testes + merge da cobertura no IMC
+make -C sim run TEST=mm_rand_full_test SEED=1234 NUM_JOBS=40 COV=1 PLUSARGS=+STALL
+make -C sim regress [T= PP=]                       # uma configuracao + merge da cobertura no IMC
+make -C sim regress_all                            # as 6 configuracoes + uniao + metas de cobertura
+make -C sim cov CFG=union                          # IMC com a cobertura funcional e de codigo
+make -C sim envcheck                               # autotestes do ambiente
+make -C sim inject_bug                             # falha injetada: TEST FAIL com 4 SB_C
 make -C sim wave TEST=mm_smoke_test                # forma de onda no SimVision com sim/waves.tcl
-make -C sim compile BUG=1 && make -C sim run TEST=mm_smoke_test   # falha injetada: TEST FAIL
 ```
+
+Do Windows: `powershell -ExecutionPolicy Bypass -File sim\full_flow.ps1 [-NewSeeds 5] [-OpenImc]`.
 
 ## 7. Sequência de uma operação completa
 
@@ -590,7 +598,7 @@ python model/golden.py --test-all
 | 2 | 14/11/2026 | RTL do MAC/systolic array + testbench unitário (2×2 e 4×4) | Equipe | ✅ |
 | 3 | 22/11/2026 | RTL do DMA e memória compartilhada + testbench integrado sem CPU | Augusto, Cedraz, Gabriel, Jair | ✅ |
 | 4 | 13/12/2026 | Top-level, firmware e UVM integrado | Tássio, Jair, Gabriel, Cedraz | ✅ |
-| Final | 18–19/12/2026 | Relatório técnico, síntese (≥ 3 configurações) e apresentação | Equipe (liderado por Jair e Gabriel) | ⬜ |
+| Final | 18–19/12/2026 | Relatório técnico, síntese (≥ 3 configurações) e demonstração | Equipe (liderado por Jair e Gabriel) | ✅ |
 
 ## 10. Riscos e dúvidas em aberto
 
@@ -600,7 +608,7 @@ python model/golden.py --test-all
   - LB/LH/LBU/LHU/SB/SH, via `d_wstrb`.
 
   Detalhes e testes em [`rtl/cpu/README.md`](rtl/cpu/README.md).
-- **Síntese:** memórias de 64 KiB em flip-flops dominariam a área e esconderiam a diferença entre as configurações. Proposta: sintetizar o acelerador (e o DMA) para T = 2, 4 e 8, com as SRAMs como modelos comportamentais fora da síntese. A ferramenta de síntese ainda não foi definida.
+- **Síntese:** ✅ resolvido. Síntese lógica executada no Cadence Genus 25.13 com biblioteca GPDK045 45 nm (`slow_vdd1v0_basicCells.lib`, corner `PVT_0P9V_125C`, clock alvo 10 ns / 100 MHz) sobre [`synth/top_synth.v`](synth/top_synth.v) (SoC completo com SRAMs externas) para T = 2, 4 e 8 (`PINGPONG = 1`): área total de 39.180 µm² (T=2), 59.098 µm² (T=4) e 139.634 µm² (T=8), com $F_{\max}$ entre 114,8 MHz e 116,5 MHz e zero violações de timing. Relatórios brutos em [`synth/reports/`](synth/reports/) e análise completa em [`docs/relatorio_tecnico.pdf`](docs/relatorio_tecnico.pdf).
 - **AXI4:** violações de handshake (`VALID` dependente de `READY`, `VALID` caindo antes do handshake) travam o xbar. Mitigação: assertions nos testbenches unitários.
 - **Desempenho:** mesmo com bursts, a carga de A/B domina a latência (banda de 32 bits). O prefetch com ping-pong esconde cálculo e gravação atrás da carga; o ganho é medido comparando `PINGPONG = 0` e `1` (MAS §7 e §14).
 - **Firmware:** a Porta D não enxerga a IMEM. Um firmware em C precisaria de `.rodata` e `.data` ligados na DMEM (linker script) e pré-carregados por `$readmemh`. O [`sw/firmware.s`](sw/firmware.s) evita isso: não tem dados nem pilha, e na DMEM usa só a caixa de correio.

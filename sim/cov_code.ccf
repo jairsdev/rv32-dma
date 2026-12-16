@@ -1,0 +1,17 @@
+// Cobertura de codigo do DUT (plano de verificacao, secao 12.8; decisoes U12 e U27)
+// Usado na compilacao: xrun -coverage all -covfile cov_code.ccf (sim/Makefile)
+//
+// Metricas: bloco, expressao, FSM (estados e transicoes) e toggle, so na
+// hierarquia do DUT (top_tb.u_dut e abaixo). O ambiente UVM (classes, mm_if,
+// top_tb) fica de fora: a cobertura funcional dele vem dos covergroups.
+select_coverage -block -expression -fsm -toggle -instance top_tb.u_dut...
+deselect_coverage -block -expression -fsm -toggle -module top_tb mm_if
+
+// Fora da conta (U12):
+//  - rtl/third_party: decodificador e gerenciador de transacoes AXI de terceiros
+//  - codigo de teste reaproveitado dentro do top sob MM_STALL (axi_rand_stall)
+// O dma_assert (assercoes H1-H6) fica DENTRO da conta (decisao da equipe em
+// 14/12/2026, U29): os termos de falha que ele nunca cobre estao em cov_accepted.txt.
+// Expressao: escopo padrao do Xcelium (so && e || em condicoes; *W,COVDCL), U27.
+
+deselect_coverage -block -expression -fsm -toggle -module axi_address_decoder axi_transaction_manager axi_narrow_read_align axi_rand_stall

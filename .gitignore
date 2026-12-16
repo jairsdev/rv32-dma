@@ -38,7 +38,17 @@ sim/cov_work/
 sim/logs/*.txt
 sim/waves.shm/
 sim/*.key
+sim/cov_merged/
+sim/logs/*/
+sim/logs/*.out
 
 # Saida padrao do Icarus e grafo local do graphify
 a.out
 graphify-out/
+
+# Biblioteca de sintese local (PDK) e artefatos pesados/temporarios do Genus
+BD_Sintese/
+synth/fv/
+synth/genus.cmd*
+synth/genus.log*
+synth/reports/*/top_synth_netlist.v

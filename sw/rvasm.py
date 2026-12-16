@@ -30,7 +30,7 @@ import os
 import re
 import sys
 
-# ----------------------------------------------------------------- registradores
+# registradores
 ABI = ["zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2", "s0", "s1",
        "a0", "a1", "a2", "a3", "a4", "a5", "a6", "a7",
        "s2", "s3", "s4", "s5", "s6", "s7", "s8", "s9", "s10", "s11",
@@ -39,7 +39,7 @@ REGS = {f"x{i}": i for i in range(32)}
 REGS.update({name: i for i, name in enumerate(ABI)})
 REGS["fp"] = 8
 
-# ----------------------------------------------------------------- codificacao
+# codificacao
 R_OPS = {  # funct3, funct7
     "add": (0, 0x00), "sub": (0, 0x20), "sll": (1, 0x00), "slt": (2, 0x00),
     "sltu": (3, 0x00), "xor": (4, 0x00), "srl": (5, 0x00), "sra": (5, 0x20),
@@ -110,7 +110,7 @@ def hi_lo(value):
     return hi, lo
 
 
-# ----------------------------------------------------------------- expressoes
+# expressoes
 _BINOPS = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
            ast.Mult: lambda a, b: a * b, ast.LShift: lambda a, b: a << b,
            ast.RShift: lambda a, b: a >> b, ast.BitOr: lambda a, b: a | b,
@@ -145,7 +145,7 @@ def evaluate(expr, symbols):
     return ev(tree)
 
 
-# ----------------------------------------------------------------- leitura
+# leitura
 class Line:
     def __init__(self, path, num, text):
         self.path, self.num, self.text = path, num, text
@@ -192,7 +192,7 @@ def mem_operand(text):
     return (m.group(1).strip() or "0"), reg(m.group(2))
 
 
-# ----------------------------------------------------------------- montador
+# montador
 class Assembler:
     def __init__(self):
         self.symbols = {}
@@ -427,7 +427,7 @@ def format_err(e):
     return str(e)
 
 
-# ----------------------------------------------------------------- saidas
+# saidas
 def write_hex(words, f):
     for w in words:
         f.write(f"{w:08X}\n")

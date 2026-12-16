@@ -1,6 +1,7 @@
 `timescale 1ns/1ps
+`default_nettype none
 module imm_gen (
-    input  [31:0] instr,
+    input wire  [31:0] instr,
     output reg [31:0] imm_ext
 );
     /** Module Behavior **/
@@ -34,3 +35,5 @@ module imm_gen (
     end
 
 endmodule
+
+`default_nettype wire

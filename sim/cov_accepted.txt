@@ -1,0 +1,50 @@
+# Lacunas de cobertura aceitas pela equipe (plano de verificacao, secao 12.9;
+# decisoes U28 e U29 de 14/12/2026). Lido pelo cov_check.py: uma meta nao
+# atingida passa no portao so se TUDO o que falta estiver aqui (e nao pior que
+# aqui). Qualquer item novo descoberto derruba o portao.
+#
+# Formato (campos separados por ;):
+#   expr;<escopo>;<instancia>;<linha>;<expressao>;<termos nao cobertos aceitos>;<motivo>
+#   func;<escopo>;<grupo.coverpoint_ou_cross.bin>;<motivo>
+# <escopo>: union, T2_PP0 ... T8_PP1 (nome do diretorio em logs/cov/)
+# A expressao e o texto do relatorio do IMC (code_uncovered.txt); espacos repetidos
+# nao importam.
+#
+# ---------------------------------------------------------------- expressao (uniao)
+# dma_assert: assercoes H1-H6 (codigo de verificacao compilado com DMA_ASSERT).
+# Cada termo que falta e a propria condicao de falha: so acontece com defeito no RTL.
+expr;union;top_tb.u_dut.u_dma.u_assert;58;ld_claim && (bank_state() != BK_EMPTY);1;H1: falha da assercao (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_dma.u_assert;60;(buf_a_we || buf_b_we) && (bank_state() != BK_LOADING);2;H1: falha da assercao (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_dma.u_assert;65;tile_start && (bank_state() != BK_FULL);1;H2: falha da assercao (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_dma.u_assert;67;tile_start && acc_busy;1;H2: falha da assercao (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_dma.u_assert;71;c_rd && (! c_valid);1;H4: falha da assercao (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_dma.u_assert;73;c_release && (! c_valid);1;H4: falha da assercao (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_dma.u_assert;81;(! ctrl_busy) && (rd_cmd_hs || wr_cmd_hs);2;H6: falha da assercao (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_dma.u_assert;83;(! ctrl_busy) && ((m_arvalid || m_awvalid) || m_wvalid);3;H6: falha da assercao (so com defeito no RTL)
+# $error de protocolo dentro do RTL: a condicao so ocorre com defeito
+expr;union;top_tb.u_dut.u_dma.u_wr_engine.u_c_fifo;54;(rst_n && pop) && (count_q == 2'd0);1;$error pop com a fila vazia (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_dma.u_wr_engine.u_c_fifo;56;(rst_n && push) && (count_after_pop == 2'd2);1;$error push com a fila cheia (so com defeito no RTL)
+expr;union;top_tb.u_dut.u_adapter;153;(rst_n && r_hs) && (! m_rlast);1;$error beat de R sem RLAST numa leitura de 1 beat (o proprio RTL trata como violacao: so com defeito)
+expr;union;top_tb.u_dut.u_adapter;155;((rst_n && (state == A_RD)) && d_valid) && (d_wstrb != 4'b0000);1;$error d_wstrb mudou numa leitura (a CPU nao faz isso)
+expr;union;top_tb.u_dut.u_mem.u_ram;73;(rst_n && ram_rd) && ram_wr_req;1;$error leitura e escrita no mesmo ciclo (o proprio RTL trata como violacao: so com defeito)
+# Bursts de varios beats nos registradores do DMA (porta S1): a CPU so faz acessos
+# de 1 beat e o DMA nunca enderaca 0x4xxx_xxxx (CEN-05 fora do escopo, U8)
+expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;86;w_hs && s_wlast;1;burst de escrita com varios beats na S1: nenhum master gera
+expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;110;w_hs && s_wlast;1;burst de escrita com varios beats na S1: nenhum master gera
+expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;149;r_hs && (rd_cnt_q == 8'd0);1;burst de leitura com varios beats na S1: nenhum master gera
+expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;173;r_hs && (rd_cnt_q != 8'd0);1;burst de leitura com varios beats na S1: nenhum master gera
+# Instrucoes que o firmware do sistema (sw/firmware.s, fixo) nao usa
+expr;union;top_tb.u_dut.u_cpu.u_controller;98;is_branch || is_fence;1;fence: o firmware nao usa
+expr;union;top_tb.u_dut.u_cpu.u_controller;140;is_jal || is_jalr;1;jalr: o firmware nao usa
+expr;union;top_tb.u_dut.u_cpu.u_alu_controller;30;((ALU_Op == 2'b10) && funct7[5]);1;sub: o firmware nao usa
+# Guarda redundante: o acelerador so comeca um tile pelo tile_start deste FSM e esta
+# ocioso (acc_busy = 0) sempre que o FSM esta em C_WAIT_FULL
+expr;union;top_tb.u_dut.u_dma.u_compute;65;cp_bank_full && (! acc_busy);1;acc_busy = 1 em C_WAIT_FULL e impossivel (guarda redundante; revisao do RTL, sem alteracao: D7)
+#
+# ---------------------------------------------------------------- funcional (por configuracao)
+# x_sr done,zero: o job termina antes de um SOFT_RESET com MB_SR_DELAY = 0. Medido
+# em 14/12/2026: com T = 8 o menor job (1x1x1) leva 83 ciclos e o SOFT_RESET com
+# atraso 0 chega antes (o job e abortado com CYCLES = 74); com T = 4 o mesmo job
+# leva 52 ciclos e termina antes.
+func;T8_PP0;cg_outcome.x_sr.done,zero;inalcancavel com T = 8 (menor job 83 ciclos > janela do firmware com atraso 0)
+func;T8_PP1;cg_outcome.x_sr.done,zero;inalcancavel com T = 8 (menor job 83 ciclos > janela do firmware com atraso 0)

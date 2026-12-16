@@ -4,6 +4,7 @@ package mm_agent_pkg;
     `include "uvm_macros.svh"
     import mailbox_pkg::*;
 
+    `include "mm_defs.sv"
     `include "mm_agent_cfg.sv"
     `include "mm_job_item.sv"
     `include "mm_obs_item.sv"

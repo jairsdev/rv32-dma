@@ -1,0 +1,290 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{siunitx}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{caption}
+
+\sisetup{
+    output-decimal-marker = {,},
+    group-separator = {.},
+    group-minimum-digits = 4
+}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black,
+    citecolor=blue!60!black
+}
+
+\captionsetup{font=small, labelfont=bf}
+\emergencystretch=2em
+
+\title{\textbf{Processador RISC-V RV32I com Controlador DMA AXI4 e Coprocessador Matricial em \textit{Systolic Array}}\\[4pt]
+\large Relatório Técnico Final: Front-End RTL, Verificação UVM e Síntese Lógica}
+
+\author{
+Gabriel Sena Barbosa Silva \and
+Jair Rocha Souza \and
+João Vítor Cedraz Carneiro \and
+Luiz Augusto dos Santos Oliveira \and
+Tássio Carvalho Rodrigues
+}
+
+\date{Programa CI Digital, CEPEDI\\[4pt]Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Este relatório documenta o projeto, a verificação e a síntese lógica de um sistema digital em Verilog composto por uma CPU RISC-V RV32I multiciclo, um crossbar AMBA AXI4 $2\times 2$, um controlador DMA com suporte a \textit{bursts} e \textit{prefetch} (\textit{ping-pong}) e um coprocessador de multiplicação matricial baseado em \textit{systolic array} parametrizável (\texttt{ARRAY\_SIZE} $T \in \{2, 4, 8\}$). A CPU apenas configura endereços e dimensões na interface mapeada em memória e aguarda o término por interrupção (\texttt{wfi}); toda a movimentação de operandos (\texttt{int8}) e escrita de resultados (\texttt{int32}) fica a cargo do DMA. O sistema completo foi validado em um ambiente UVM no Cadence Xcelium 24.09 contra um \textit{golden model} em Python, somando 234 execuções aprovadas nas seis configurações ($T \times \texttt{PINGPONG}$). A síntese lógica foi realizada no Cadence Genus 25.13 com biblioteca GPDK045 de \SI{45}{\nano\meter} (\texttt{slow\_vdd1v0\_basicCells.lib}, \SI{0,9}{\volt}, \SI{125}{\celsius}). A área total de células cresce de \SI{39180}{\micro\meter\squared} ($T=2$) para \SI{59098}{\micro\meter\squared} ($T=4$, $1{,}51\times$) e \SI{139634}{\micro\meter\squared} ($T=8$, $3{,}56\times$), enquanto a frequência máxima estimada se mantém estável entre \SI{114,8}{\mega\hertz} e \SI{116,5}{\mega\hertz} porque o caminho crítico permanece na arbitragem do crossbar até o controlador da DMEM, fora da malha sistólica. Cruzando área, $F_{\max}$ e ciclos reais medidos com firmware, $T=4$ entrega o melhor equilíbrio para matrizes pequenas e estreitas (até $4{,}46\times$ mais rápido que $T=2$ custando $1{,}51\times$ em área), enquanto $T=8$ compensa o custo quadrático de área em matrizes maiores como $16\times 16\times 16$ ($11{,}01\times$ de ganho de tempo real).
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\section{Introdução e Escopo do Sistema}
+
+O objetivo do projeto é implementar, verificar e sintetizar um sistema digital capaz de calcular $C = A \times B$ de forma autônoma após a configuração inicial feita por software em um processador RISC-V RV32I. A CPU escreve nos registradores mapeados em memória os endereços-base das três matrizes e as dimensões $M$, $N$ e $K$, dispara o controlador DMA e entra em espera com a instrução \texttt{wfi}. A partir desse ponto, o DMA busca blocos de $A$ e $B$ na memória de dados compartilhada (DMEM), alimenta os buffers do \textit{systolic array}, aciona o cálculo em malha e grava a matriz resultante $C$ de volta na DMEM sem intervenção da CPU.
+
+O trabalho seguiu o cronograma de cinco marcos definido pela disciplina: especificação e \textit{golden model} (Entrega~1), RTL do acelerador (Entrega~2), controlador DMA e DMEM AXI4 (Entrega~3), integração do \textit{top-level} com CPU, firmware e UVM (Entrega~4) e síntese lógica com análise de \textit{trade-offs} (Entrega Final). Código, testbenches, scripts e relatórios brutos de síntese estão no repositório GitHub da equipe.
+
+\section{Arquitetura Implementada}
+
+\subsection{Visão Geral do Top-Level}
+
+O módulo \texttt{top} (\texttt{rtl/top/top.v}) integra sete blocos principais:
+\begin{itemize}
+    \item \textbf{CPU RV32I multiciclo (\texttt{u\_cpu}):} FSM com estados \texttt{FETCH}, \texttt{DECODE}, \texttt{EXEC}, \texttt{MEM}, \texttt{WB} e \texttt{WAIT} (para \texttt{wfi}), implementando o conjunto base RV32I~\cite{riscv}. Possui duas portas \texttt{valid/ready} separadas: a Porta~I busca instruções diretamente na memória de instruções local (IMEM), evitando disputa de barramento durante o \textit{fetch}, e a Porta~D realiza \textit{loads}/\textit{stores} pelo barramento AXI4~\cite{axi4}.
+    \item \textbf{IMEM local (\texttt{u\_imem}):} SRAM de \SI{64}{\kibi\byte} mapeada em \texttt{0x0000\_0000}, com latência fixa de 1 ciclo e carga inicial por \texttt{\$readmemh}.
+    \item \textbf{Adaptador da CPU (\texttt{u\_adapter}):} converte requisições \texttt{valid/ready} da Porta~D em transações AMBA AXI4 de 1 \textit{beat} (master \texttt{M0}), propagando \texttt{WSTRB} para \texttt{sb}, \texttt{sh} e \texttt{sw}.
+    \item \textbf{Crossbar AXI4 $2\times 2$ (\texttt{u\_xbar}):} conecta dois masters (\texttt{M0} = CPU, \texttt{M1} = DMA) a dois slaves (\texttt{S0} = DMEM em \texttt{0x1xxx\_xxxx}, \texttt{S1} = registradores do DMA em \texttt{0x4xxx\_xxxx}) por decodificação de \texttt{addr[31:28]}. Endereços fora dessas faixas são atendidos por um slave padrão interno que responde \texttt{DECERR} (\texttt{RESP = 2'b11}). A arbitragem é \textit{round-robin} independente por canal (leitura e escrita) com travamento durante todo o \textit{burst}.
+    \item \textbf{Controlador de DMEM (\texttt{u\_mem}):} slave AXI4 (\texttt{S0}) com suporte a \textit{bursts} \texttt{INCR} de até 16 \textit{beats}. O \textit{frontend} AXI (\texttt{axi\_address\_decoder}, \texttt{axi\_transaction\_manager} e \texttt{axi\_narrow\_read\_align}) foi adaptado do projeto \texttt{interface\_amba}~\cite{interface_amba} e conectado à SRAM síncrona \textit{on-chip} de \SI{64}{\kibi\byte} (\texttt{sram\_controller\_onchip}, $16\text{K}\times 32$ bits com escrita por byte). Acessos fora dos \SI{64}{\kibi\byte}, com \texttt{AxSIZE} diferente de 4 bytes ou \texttt{AxBURST} diferente de \texttt{INCR} retornam \texttt{SLVERR}.
+    \item \textbf{Controlador DMA (\texttt{u\_dma}):} combina o slave de registradores (\texttt{S1}), o master AXI4 de dados (\texttt{M1}) e as máquinas de estado de controle de \textit{tiling} e \textit{prefetch}.
+    \item \textbf{Coprocessador matricial (\texttt{u\_accel}):} malha sistólica $T \times T$ de unidades MAC \textit{output-stationary} controlada exclusivamente pelo DMA via interface \textit{sideband}.
+\end{itemize}
+
+\subsection{Largura de Dados, Layout de Memória e Fluxo \textit{Output-Stationary}}
+
+Os elementos das matrizes $A$ ($M \times K$) e $B$ ($K \times N$) são inteiros com sinal de 8 bits (\texttt{int8}, faixa $[-128, 127]$), empacotados de quatro em quatro por palavra de 32 bits em ordem \textit{little-endian} (\textit{row-major}). Cada linha começa em endereço múltiplo de 4 bytes, o que define os \textit{strides} calculados pelo próprio DMA:
+\begin{equation}
+\text{STRIDE}_A = \lceil K/4 \rceil \cdot 4, \qquad
+\text{STRIDE}_B = \lceil N/4 \rceil \cdot 4, \qquad
+\text{STRIDE}_C = 4N.
+\end{equation}
+Empacotar quatro elementos por palavra reduz em $4\times$ o tráfego de leitura no barramento AXI4 de 32 bits, que é o principal gargalo de desempenho do sistema.
+
+Cada produto \texttt{int8} $\times$ \texttt{int8} ocupa 16 bits com sinal. Ao acumular $K$ produtos em um único elemento de $C$, a largura sem risco de \textit{overflow} é $2W + \lceil \log_2 K \rceil$ bits ($W = 8$). Adotar acumuladores de 32 bits (\texttt{int32}) garante ausência de \textit{overflow} para qualquer $K \le 65\,536$ (cobrindo toda a faixa de 16 bits de \texttt{DIM\_K}) e faz com que cada saída de $C$ ocupe exatamente uma palavra do barramento. As Figuras~\ref{fig:largura_layout} e~\ref{fig:os_vs_ws} resumem o dimensionamento aritmético, o layout em memória e a escolha do fluxo \textit{output-stationary}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth]{img/largura_dados.png}
+    \hfill
+    \includegraphics[width=0.48\textwidth]{img/layout_matrizes.png}
+    \caption{À esquerda: dimensionamento da largura do acumulador em função de $K$. À direita: organização \textit{row-major} das matrizes $A$, $B$ (empacotadas em \texttt{int8}) e $C$ (\texttt{int32}) na DMEM. Fonte: Elaboração própria.}
+    \label{fig:largura_layout}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{img/os_vs_ws.png}
+    \caption{Comparação entre fluxo \textit{output-stationary} (adotado) e \textit{weight-stationary}. No fluxo adotado, cada PE acumula todos os blocos $k_0$ do mesmo elemento de $C$ internamente, dispensando somas parciais fora da malha. Fonte: Elaboração própria.}
+    \label{fig:os_vs_ws}
+\end{figure}
+
+No acelerador (\texttt{rtl/accel/accel.v} e \texttt{rtl/accel/pe.v}), os dados de $A$ entram pela esquerda com atraso crescente de $i$ ciclos na linha $i$ (registradores de \textit{skew}) e os de $B$ entram pelo topo com atraso de $j$ ciclos na coluna $j$. Cada PE executa $\text{acc} \leftarrow \text{acc} + a \cdot b$ e propaga $a$ para a direita e $b$ para baixo no ciclo seguinte. A latência fixa por bloco $T \times T \times T$ é de $1 + T + 2(T-1) = 3T - 1$ ciclos. Quando \texttt{PINGPONG = 1}, o acelerador possui dois bancos de buffers de $A$ e $B$ e um banco de saída dedicado para $C$; assim o DMA carrega o próximo bloco em um banco enquanto a malha processa o banco ativo e grava o $C$ anterior em paralelo.
+
+\subsection{Protocolos de Comunicação entre CPU, DMA e Coprocessador}
+
+\textbf{CPU $\leftrightarrow$ DMA (AXI4 Slave \texttt{S1} + Interrupção \texttt{irq}):} os registradores ficam em \texttt{0x4000\_0000} (Tabela~\ref{tab:regs_dma}). O firmware em Assembly (\texttt{sw/firmware.s}, 119 instruções) lê os parâmetros do trabalho em uma caixa de correio fixa na DMEM (\texttt{0x1000\_0000}), grava \texttt{ADDR\_A}, \texttt{ADDR\_B}, \texttt{ADDR\_C}, \texttt{DIM\_M}, \texttt{DIM\_N} e \texttt{DIM\_K}, e escreve em \texttt{CTRL} com \texttt{START = 1} e \texttt{IRQ\_EN = 1}. Em seguida, executa \texttt{wfi}, colocando a CPU no estado \texttt{WAIT}. Ao término (ou em caso de erro), o DMA eleva \texttt{STATUS.DONE} e aciona \texttt{irq = STATUS.DONE} $\land$ \texttt{CTRL.IRQ\_EN}. A CPU acorda imediatamente, lê \texttt{STATUS}, \texttt{CYCLES} e \texttt{CYC\_COMPUTE}, limpa \texttt{DONE}/\texttt{ERROR} por escrita W1C (o que derruba \texttt{irq}) e escreve os resultados de volta na caixa de correio. Se \texttt{IRQ\_EN = 0}, o mesmo firmware suporta espera por \textit{polling}.
+
+\begin{table}[H]
+\centering
+\caption{Mapa resumido de registradores do controlador DMA (base \texttt{0x4000\_0000}). Fonte: Elaboração própria.}
+\label{tab:regs_dma}
+\small
+\begin{tabular}{llll}
+\toprule
+Offset & Registrador & Acesso & Função principal \\
+\midrule
+\texttt{0x00} & \texttt{CTRL}        & R/W   & \texttt{[0] START}, \texttt{[1] IRQ\_EN}, \texttt{[2] SOFT\_RESET} \\
+\texttt{0x04} & \texttt{STATUS}      & R/W1C & \texttt{[0] BUSY}, \texttt{[1] DONE}, \texttt{[2] ERROR}, \texttt{[7:4] ERR\_CODE} (1--4) \\
+\texttt{0x08--0x10} & \texttt{ADDR\_A/B/C} & R/W   & Endereços-base alinhados a 4 bytes (\texttt{ERR\_CODE=2} se desalinhado) \\
+\texttt{0x14--0x1C} & \texttt{DIM\_M/N/K}  & R/W   & Dimensões de 16 bits (\texttt{ERR\_CODE=1} se alguma for zero) \\
+\texttt{0x20} & \texttt{CYCLES}      & RO    & Ciclos totais de \texttt{START} até \texttt{DONE} \\
+\texttt{0x24} & \texttt{INFO}        & RO    & \texttt{ARRAY\_SIZE}, larguras (8/32), versão (2) e \texttt{PINGPONG} \\
+\texttt{0x28} & \texttt{CYC\_COMPUTE}& RO    & Ciclos efetivos com a malha calculando (sem espera pelo banco $C$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{DMA $\leftrightarrow$ Acelerador (Sideband):} o acelerador não fica exposto no barramento AXI4. O DMA escreve palavras de 32 bits diretamente nos buffers (\texttt{buf\_a\_we}, \texttt{buf\_b\_we}, \texttt{buf\_bank}, \texttt{buf\_row}, \texttt{buf\_word}, \texttt{buf\_wdata}), dispara cada bloco com \texttt{tile\_start}, \texttt{tile\_bank}, \texttt{first\_k} e \texttt{last\_k}, monitora \texttt{busy}, \texttt{acc\_active} e \texttt{tile\_done}, e drena o banco de saída via \texttt{c\_valid}, \texttt{c\_rd}, \texttt{c\_row}, \texttt{c\_col}, \texttt{c\_rdata} e \texttt{c\_release}. Quando a malha conclui um novo bloco com \texttt{last\_k} antes de o DMA liberar o banco $C$ anterior, ela pausa em \texttt{A\_WAIT\_C} sem sobrescrever o resultado pendente.
+
+\subsection{Máquinas de Estado do Controlador DMA}
+
+Para sobrepor transferências de memória ao cálculo na malha, particionamos o controlador DMA em cinco FSMs cooperantes (especificadas no MAS \texttt{docs/dma\_mas.md}~\cite{dma_mas}):
+\begin{enumerate}
+    \item \textbf{\texttt{dma\_ctrl} (controle global):} transita por \texttt{IDLE} $\rightarrow$ \texttt{CHECK} $\rightarrow$ \texttt{RUN} $\rightarrow$ \texttt{DRAIN} $\rightarrow$ \texttt{DONE}/\texttt{ERROR}. Em \texttt{CHECK}, valida dimensões não nulas (\texttt{ERR\_CODE=1}) e alinhamento dos endereços (\texttt{ERR\_CODE=2}). Caso ocorra erro AXI de leitura (\texttt{ERR\_CODE=3}), escrita (\texttt{ERR\_CODE=4}) ou \texttt{SOFT\_RESET} durante \texttt{RUN}, entra em \texttt{DRAIN} para finalizar de forma limpa todas as transações AXI já emitidas antes de retornar a \texttt{IDLE} ou sinalizar erro.
+    \item \textbf{\texttt{dma\_load} (carga de tiles):} percorre os laços de \textit{tiling} $i_0 \rightarrow j_0 \rightarrow k_0$ com passo $T$, reserva um banco livre via \texttt{dma\_bank\_ctrl} e emite comandos de leitura linha a linha de $A$ e $B$ ao motor AXI de leitura, aplicando zero-padding automático nas bordas quando $M$, $N$ ou $K$ não são múltiplos de $T$.
+    \item \textbf{\texttt{dma\_compute} (disparo da malha):} aguarda um banco marcado como cheio, envia \texttt{tile\_start} ao acelerador com \texttt{first\_k} ($k_0 = 0$) e \texttt{last\_k} ($k_0 + T \ge K$) e libera o banco de entrada assim que \texttt{tile\_done} sobe.
+    \item \textbf{\texttt{dma\_store} (gravação de $C$):} aguarda \texttt{c\_valid}, lê apenas as linhas e colunas válidas do tile $(i_0, j_0)$ (respeitando as bordas de $M$ e $N$), enfileira os dados na FIFO \texttt{dma\_c\_fifo} para o motor de escrita e pulsa \texttt{c\_release} ao concluir o bloco.
+    \item \textbf{\texttt{dma\_rd\_engine} e \texttt{dma\_wr\_engine} (motores AXI4):} traduzem comandos de linha em \textit{bursts} \texttt{INCR} de até 16 \textit{beats} nos canais \texttt{AR/R} e \texttt{AW/W/B}, dividindo automaticamente transferências que cruzariam fronteiras de \SI{4}{\kibi\byte} (módulo \texttt{dma\_burst\_split}) e reportando respostas \texttt{SLVERR}/\texttt{DECERR}.
+\end{enumerate}
+
+\section{Verificação Funcional e Cobertura}
+
+Antes da síntese, todo o RTL foi verificado em dois níveis no Cadence Xcelium 24.09:
+\begin{itemize}
+    \item \textbf{Testbenches unitários e de integração:} \texttt{tb\_accel}, \texttt{tb\_axi\_mem\_ctrl}, \texttt{tb\_axi\_xbar}, \texttt{tb\_cpu\_axi\_adapter}, \texttt{tb\_dma} (168/168 casos da matriz de regressão + 48/48 testes de erro e dreno) e \texttt{tb\_top} (12 jobs com firmware real nas 6 configurações $T \in \{2,4,8\} \times \texttt{PINGPONG} \in \{0,1\}$, todos com \texttt{PASS} e \texttt{axi\_checker} ativo nas quatro portas AXI).
+    \item \textbf{Ambiente UVM completo (\texttt{verif/} e \texttt{sim/}):} carrega o firmware e as matrizes por \textit{backdoor} na DMEM, monitora o término pela caixa de correio e compara automaticamente $C$, \texttt{STATUS}, \texttt{INFO}, \texttt{CYC\_COMPUTE}, palavra de guarda e \texttt{irq} contra um \textit{reference model} em SystemVerilog e contra o \textit{golden model} em Python (\texttt{model/golden.py}, incluindo matrizes até $64 \times 64 \times 64$). A regressão completa (\texttt{make -C sim full}) fechou com \textbf{234/234 execuções em TEST PASS}, \textbf{100\% de cobertura funcional} por configuração, cobertura de código na união de 95,79\% em blocos, 100\% em estados e 98,65\% em transições, além de detecção confirmada de falha injetada (\texttt{BUG=1}).
+\end{itemize}
+
+A Figura~\ref{fig:wave_top} mostra duas vistas capturadas no Cadence SimVision para uma execução completa no \texttt{top.v} ($T=4$, \texttt{PINGPONG=1}, matriz $6\times 5\times 7$). Na vista superior ($0$ a \SI{8,5}{\micro\second}), aparecem as quatro fases: configuração dos registradores pela CPU (0,1--\SI{3,2}{\micro\second}), entrada no estado \texttt{WAIT} (\texttt{state = 5} via \texttt{wfi}), execução autônoma do DMA e da malha sistólica (3,2--\SI{6,4}{\micro\second}) e disparo de \texttt{done\_q}/\texttt{irq} com limpeza W1C (6,4--\SI{7,5}{\micro\second}). Na vista inferior (ampliação de 3,1 a \SI{6,5}{\micro\second}), observa-se o \textit{ping-pong} em operação: \texttt{tile\_bank} alterna entre os dois bancos enquanto \texttt{m\_arvalid} pré-carrega o próximo bloco, \texttt{acc\_out} acumula os 8 blocos (terminando o primeiro tile em \texttt{5089}) e \texttt{m\_awvalid}/\texttt{c\_release} gravam $C$ na DMEM em paralelo.
+
+\begin{landscape}
+\begin{figure}[p]
+    \centering
+    \includegraphics[width=\linewidth]{img/wave_overview.png}\\[10pt]
+    \includegraphics[width=\linewidth]{img/wave_detail.png}
+    \caption{Formas de onda capturadas no Cadence SimVision para a operação integrada completa no \texttt{top.v} ($T=4$, \texttt{PINGPONG=1}, caso $6\times 5\times 7$). Acima: visão geral ($0$--\SI{8500}{\nano\second}) com configuração via CPU, espera em \texttt{wfi} (\texttt{state = 5}), execução do DMA/acelerador e interrupção \texttt{irq}. Abaixo: ampliação ($3100$--\SI{6500}{\nano\second}) detalhando a alternância de bancos (\texttt{tile\_bank}), os valores decimais do acumulador \texttt{acc\_out} e a escrita de $C$ com \texttt{c\_release}. Fonte: Cadence SimVision (elaboração própria).}
+    \label{fig:wave_top}
+\end{figure}
+\end{landscape}
+
+\section{Síntese Lógica e Análise das Três Configurações}
+
+\subsection{Metodologia e Premissas de Síntese}
+
+Executamos a síntese lógica no \textbf{Cadence Genus 25.13-s071\_1} com a biblioteca de células padrão \textbf{GPDK045 (\SI{45}{\nano\meter})}~\cite{gpdk045}, arquivo \texttt{slow\_vdd1v0\_basicCells.lib} (corner de pior caso \texttt{PVT\_0P9V\_125C}: \SI{0,9}{\volt}, \SI{125}{\celsius}), usando esforço \texttt{medium} nas etapas \texttt{syn\_generic}, \texttt{syn\_map} e \texttt{syn\_opt}. As restrições de temporização (\texttt{synth/constraints.sdc}) fixam clock alvo de \SI{10,0}{\nano\second} (\SI{100}{\mega\hertz}), transição de \SI{0,1}{\nano\second}, incerteza de \SI{0,05}{\nano\second} e atrasos de entrada e saída de \SI{1,0}{\nano\second}.
+
+Como a biblioteca disponível não inclui compilador de macros SRAM, sintetizar diretamente os vetores de \SI{64}{\kibi\byte} da IMEM e da DMEM geraria mais de um milhão de flip-flops, mascarando o escalonamento real do acelerador. Seguindo a prática de síntese \textit{front-end} ASIC, criamos o \textit{wrapper} \texttt{synth/top\_synth.v}, que instancia integralmente toda a lógica do SoC (CPU RV32I, \texttt{cpu\_axi\_adapter}, \texttt{axi\_xbar}, o \textit{frontend} AXI da DMEM com \texttt{axi\_address\_decoder}, \texttt{axi\_transaction\_manager} e \texttt{axi\_narrow\_read\_align}, controlador DMA e \textit{systolic array}) mantendo apenas as duas matrizes SRAM externas nas portas \texttt{i\_*} e \texttt{ram\_*}. Durante a automação no WSL, o Super-Threading do Genus falhou em caminhos com espaço e acento; por isso o \texttt{synth/Makefile} copia os fontes para um diretório temporário em \texttt{/tmp} e retorna os relatórios brutos (\texttt{report\_area}, \texttt{report\_gates}, \texttt{report\_timing}, \texttt{report\_power}, \texttt{report\_qor} e \texttt{genus.log}) para \texttt{synth/reports/}.
+
+Duas limitações desta etapa precisam ser registradas. A síntese é pré-layout em modo \textit{wireload} (\texttt{Net Area = 0,000}), sem capacitâncias reais de roteamento nem síntese de árvore de clock (CTS) de um fluxo físico no Innovus. Além disso, a estimativa de potência gerada pelo Genus opera em modo \textit{vectorless}, sem atividade de chaveamento extraída por VCD ou SAIF.
+
+\subsection{Resultados Extraídos para $T=2$, $T=4$ e $T=8$}
+
+Sintetizamos as três configurações físicas com \texttt{PINGPONG = 1} e \texttt{ARRAY\_SIZE} igual a 2 (4~PEs), 4 (16~PEs) e 8 (64~PEs). Todas fecharam \textit{timing} em \SI{100}{\mega\hertz} sem violações (\texttt{TNS = 0,0}). A frequência máxima estimada sai de $F_{\max} = 1 / (T_{\text{clk}} - \text{slack})$. A Tabela~\ref{tab:synth_summary} reúne os dados extraídos dos relatórios do Genus.
+
+\begin{table}[H]
+\centering
+\caption{Resultados de síntese lógica no Cadence Genus 25.13 (GPDK045 \SI{45}{\nano\meter}, corner \texttt{PVT\_0P9V\_125C}, clock alvo \SI{10}{\nano\second}). Fonte: Relatórios do Cadence Genus (elaboração própria).}
+\label{tab:synth_summary}
+\small
+\begin{tabular}{lrrr}
+\toprule
+Métrica & \textbf{$T=2$, PP=1} & \textbf{$T=4$, PP=1} & \textbf{$T=8$, PP=1} \\
+\midrule
+Unidades MAC (PEs = $T^2$)         & 4              & 16             & 64             \\
+Células totais (instâncias folha)  & \num{11709}    & \num{17688}    & \num{42086}    \\
+Células sequenciais (FFs)          & \num{2963}     & \num{4357}     & \num{10031}    \\
+Células combinacionais (lógica+inv/buf) & \num{8746} & \num{13331}   & \num{32055}    \\
+\midrule
+Área sequencial (\si{\micro\meter\squared})     & \num{22276.51} (56,9\%) & \num{32089.18} (54,3\%) & \num{72233.14} (51,7\%) \\
+Área combinacional (\si{\micro\meter\squared})  & \num{16903.76} (43,1\%) & \num{27009.18} (45,7\%) & \num{67400.40} (48,3\%) \\
+\textbf{Área total (\si{\micro\meter\squared})} & \textbf{\num{39180.27}} & \textbf{\num{59098.35}} & \textbf{\num{139633.54}} \\
+Área relativa ao $T=2$             & $1{,}00\times$ & $1{,}51\times$ & $3{,}56\times$ \\
+\midrule
+Slack crítico @ \SI{10}{\nano\second} (\si{\pico\second}) & $+1\,289{,}7$ & $+1\,414{,}8$ & $+1\,322{,}2$ \\
+Período mínimo $T_{\min}$ (\si{\nano\second}) & \num{8.710}  & \num{8.585}    & \num{8.678}    \\
+\textbf{$F_{\max}$ estimada (\si{\mega\hertz})} & \textbf{\num{114.8}} & \textbf{\num{116.5}} & \textbf{\num{115.2}} \\
+\midrule
+Potência total @ \SI{100}{\mega\hertz} (\si{\milli\watt}) & \num{1.314} & \num{2.090} & \num{5.313} \\
+Potência estática / \textit{leakage} (\si{\micro\watt})   & \num{0.814} & \num{1.230} & \num{2.924} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Na decomposição hierárquica (Figura~\ref{fig:synth_area_fmax}), a CPU RV32I ocupa cerca de \SI{15450}{\micro\meter\squared} em todas as configurações (\SI{11060}{\micro\meter\squared} só no banco de registradores \texttt{reg\_bank}), enquanto crossbar, adaptador, frontend da DMEM e controle do DMA formam uma base fixa próxima de \SI{17000}{\micro\meter\squared}. Sobre essa base, a malha cresce de forma quadrática ($O(T^2)$): passar de $T=2$ para $T=4$ (+12~PEs) soma \SI{19918}{\micro\meter\squared} (\SI{1660}{\micro\meter\squared} por PE com buffers e fatia do banco~$C$); de $T=4$ para $T=8$ (+48~PEs), o acréscimo é de \SI{80535}{\micro\meter\squared} (\SI{1678}{\micro\meter\squared} por PE), ou $4{,}04\times$ o passo anterior. A fração combinacional também sobe de 43,1\% para 48,3\%, puxada pelos 64 multiplicadores $8\times 8$, somadores de 32 bits e pelo multiplexador $T^2:1$ de saída.
+
+A frequência máxima ficou estável perto de \SI{115}{\mega\hertz}. Em todas as três configurações, o caminho crítico parte do registrador de posse do árbitro no crossbar (\texttt{u\_xbar\_w\_own\_reg[0]} em $T=2$ e $T=8$; \texttt{u\_xbar\_r\_own\_reg[0]} em $T=4$) e chega ao registrador de endereço do controlador da DMEM (\texttt{u\_mem\_manager\_req\_addr\_q\_reg[31]}), atravessando a arbitragem combinacional e o somador de 32 bits de \texttt{calculate\_addr\_next}. Como cada PE registra os operandos de entrada para o vizinho, escalar de 4 para 64 PEs manteve $F_{\max}$ praticamente inalterada.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{img/synth_area_fmax.png}
+    \caption{Área de células (sequencial e combinacional), frequência máxima estimada ($F_{\max}$) e potência total a \SI{100}{\mega\hertz} nas três configurações sintetizadas. Fonte: Elaboração própria a partir dos relatórios do Cadence Genus.}
+    \label{fig:synth_area_fmax}
+\end{figure}
+
+\section{Comparativo de Desempenho e \textit{Trade-Offs}}
+
+Para avaliar o desempenho real do sistema, cruzamos a frequência máxima sintetizada ($F_{\max}$) com os ciclos reais medidos em simulação no Xcelium em três cargas de trabalho distintas:
+\begin{itemize}
+    \item \textbf{Caso 3 ($6\times 5\times 7$, 210 MACs):} matriz pequena com dimensões não múltiplas de $T$, medido no \texttt{top.v} completo com firmware e \texttt{wfi} (\texttt{TB-TOP}).
+    \item \textbf{Caso 6 ($3\times 64\times 3$, 576 MACs):} matriz estreita com dimensão interna $K$ longa (múltiplos blocos $k_0$), medido no \texttt{top.v} completo com firmware e \texttt{wfi} (\texttt{TB-TOP}).
+    \item \textbf{Matriz $16\times 16\times 16$ (4\,096 MACs):} carga maior múltipla de todos os $T$, medida com o mesmo controlador \texttt{axi\_mem\_ctrl} (\texttt{TB-DMA}, \texttt{MEM=ctrl}).
+\end{itemize}
+
+A Tabela~\ref{tab:perf_tradeoff} apresenta os ciclos totais (\texttt{CYCLES}), os ciclos de cálculo efetivo (\texttt{CYC\_COMPUTE}), a utilização da malha ($\text{CYC\_COMPUTE}/\text{CYCLES}$), o tempo real de execução em $F_{\max}$ ($t = \text{CYCLES}/F_{\max}$), o \textit{speedup} e a relação \textit{speedup}/área em relação a $T=2$.
+
+\begin{table}[H]
+\centering
+\caption{Comparativo de latência, tempo real em $F_{\max}$ e eficiência área-desempenho (\texttt{PINGPONG = 1}). Fonte: Simulações no Cadence Xcelium e síntese no Genus (elaboração própria).}
+\label{tab:perf_tradeoff}
+\footnotesize
+\begin{tabular}{llrrrrrr}
+\toprule
+Matriz & Config & \texttt{CYCLES} & \texttt{CYC\_COMP} & Uso malha & Tempo @ $F_{\max}$ (\si{\micro\second}) & Speedup & Speedup / Área \\
+\midrule
+$6\times 5\times 7$  & $T=2$ & \num{799}  & \num{180} & 22,5\% & \num{6.96}  & $1{,}00\times$ & 1,00 \\
+(TB-TOP, \texttt{wfi}) & $T=4$ & \num{313}  & \num{88}  & 28,1\% & \num{2.69}  & $2{,}59\times$ & \textbf{1,72} \\
+                     & $T=8$ & \num{166}  & \num{23}  & 13,9\% & \num{1.44}  & $4{,}83\times$ & 1,35 \\
+\midrule
+$3\times 64\times 3$ & $T=2$ & \num{2711} & \num{640} & 23,6\% & \num{23.61} & $1{,}00\times$ & 1,00 \\
+(TB-TOP, \texttt{wfi}) & $T=4$ & \num{617}  & \num{176} & 28,5\% & \num{5.30}  & \textbf{$4{,}46\times$} & \textbf{2,96} \\
+                     & $T=8$ & \num{621}  & \num{184} & 29,6\% & \num{5.39}  & $4{,}38\times$ & 1,23 \\
+\midrule
+$16\times 16\times 16$ & $T=2$ & \num{9306} & \num{2560} & 27,5\% & \num{81.06} & $1{,}00\times$ & 1,00 \\
+(TB-DMA, \texttt{ctrl}) & $T=4$ & \num{2136} & \num{704}  & 33,0\% & \num{18.33} & $4{,}42\times$ & 2,93 \\
+                       & $T=8$ & \num{848}  & \num{184}  & 21,7\% & \num{7.36}  & \textbf{$11{,}01\times$} & \textbf{3,09} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{img/synth_tradeoff_latency.png}
+    \caption{À esquerda: tempo real de execução em $F_{\max}$ (\si{\micro\second}, escala logarítmica) para as três matrizes de teste. À direita: \textit{speedup} versus área relativa ao $T=2$ comparados à reta de retorno unitário ($1:1$). Fonte: Elaboração própria.}
+    \label{fig:synth_tradeoff}
+\end{figure}
+
+Medimos também o impacto do \textit{prefetch} (\texttt{PINGPONG = 1} versus \texttt{PINGPONG = 0}) no mesmo \texttt{TB-TOP}. No caso $6\times 5\times 7$, o \textit{ping-pong} corta os ciclos de \num{1246} para \num{799} em $T=2$ ($-35{,}9\%$) e de \num{478} para \num{313} em $T=4$ ($-34{,}5\%$). Em $T=8$, a matriz cabe em um único bloco $8\times 8\times 8$, então os dois modos empatam em \num{166} ciclos. Já em $3\times 64\times 3$ (vários blocos $k_0$), o ganho aparece nas três malhas: $-30{,}3\%$ em $T=2$ (\num{3887} $\rightarrow$ \num{2711}), $-26{,}7\%$ em $T=4$ (\num{842} $\rightarrow$ \num{617}) e $-23{,}3\%$ em $T=8$ (\num{810} $\rightarrow$ \num{621}).
+
+Mesmo com \textit{bursts} e \textit{ping-pong}, a utilização da malha fica entre 14\% e 33\% (Tabela~\ref{tab:perf_tradeoff} e Figura~\ref{fig:synth_tradeoff}). O gargalo está na largura de 32 bits do barramento AXI4: em $T=8$, cada bloco de $C$ exige 64 escritas de 32 bits e cada bloco de entrada pede 32 leituras entre $A$ e $B$, a no máximo uma palavra por ciclo, superando os $3T - 1 = 23$ ciclos de cálculo. Em matrizes estreitas como $3\times 64\times 3$, passar de $T=4$ para $T=8$ aumenta a área em $2{,}36\times$ e piora o tempo real de \SI{5,30}{\micro\second} para \SI{5,39}{\micro\second}, porque apenas 9 dos 64 PEs fazem trabalho útil (14\% de ocupação espacial) enquanto o bloco inteiro paga a latência de preenchimento da malha $8\times 8$. Em $16\times 16\times 16$, onde todos os 64 PEs trabalham cheios, $T=8$ atinge \textit{speedup} de $11{,}01\times$ sobre $T=2$, acima da razão de área ($3{,}56\times$), chegando à melhor eficiência área-tempo (3,09).
+
+\section{Conclusões}
+
+Os resultados de síntese em \SI{45}{\nano\meter} e de simulação no sistema integrado com firmware mostram que a malha sistólica escala de forma previsível em área ($O(T^2)$) sem reduzir a frequência máxima de operação. Multiplicar o número de PEs por $16\times$ (de $T=2$ para $T=8$) elevou a área total do SoC em $3{,}56\times$ (de \SI{39180}{\micro\meter\squared} para \SI{139634}{\micro\meter\squared}) e a potência em $4{,}04\times$, mantendo $F_{\max}$ estável perto de \SI{115}{\mega\hertz}. O gargalo de temporização concentra-se no caminho combinacional entre o árbitro do \texttt{axi\_xbar} e o cálculo de endereço do \texttt{axi\_transaction\_manager}. Inserir um estágio de registro (\textit{register slice}) na porta \texttt{S0} é a alteração mais direta para elevar $F_{\max}$ do sistema.
+
+Entre as configurações avaliadas, $T=4$ com \texttt{PINGPONG = 1} entrega o melhor equilíbrio para uso geral. Frente a $T=2$, o custo adicional de área no SoC completo é de $+50{,}8\%$ (diluído pela base fixa de CPU, crossbar e DMA), enquanto o tempo real cai entre $2{,}59\times$ e $4{,}46\times$ sem a penalidade de \textit{zero-padding} vista em $T=8$ para matrizes estreitas.
+
+Já $T=8$ compensa o custo quadrático em área quando as matrizes preenchem a malha, como em $16\times 16\times 16$ (\textit{speedup} de $11{,}01\times$ e índice \textit{speedup}/área de 3,09). Ainda assim, a malha trabalha apenas 21,7\% do tempo por causa do barramento AXI4 de 32 bits. Escalar além de $T=8$ exigiria alargar o barramento de dados para 64 ou 128 bits antes de aumentar o número de PEs.
+
+\begin{thebibliography}{9}
+\bibitem{axi4}
+ARM Limited. \textit{AMBA AXI and ACE Protocol Specification}, IHI 0022E. Cambridge, 2013.
+
+\bibitem{riscv}
+WATERMAN, A.; ASANOVI\'C, K. \textit{The RISC-V Instruction Set Manual, Volume I: Unprivileged ISA}. RISC-V International, 2019.
+
+\bibitem{gpdk045}
+Cadence Design Systems. \textit{Generic Process Design Kit 45 nm (GPDK045): Standard Cell Library \texttt{gsclib045} (\texttt{slow\_vdd1v0\_basicCells.lib})}.
+
+\bibitem{interface_amba}
+OLIVEIRA, L. A. S. \textit{interface\_amba}: slave AXI4 com frontend derivado da IP Ultra-Embedded AXI4-to-SRAM (LGPL 2.1+). Repositório GitHub \texttt{guto7191/interface\_amba}, commit \texttt{8f95bf24}.
+
+\bibitem{dma_mas}
+Equipe RV32-DMA. \textit{Microarchitecture Specification (MAS) do Controlador DMA com AXI4 Burst e Prefetch}. Documento interno do repositório (\texttt{docs/dma\_mas.md}), Programa CI Digital, CEPEDI, 2026.
+\end{thebibliography}
+
+\end{document}
