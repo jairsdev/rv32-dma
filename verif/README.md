@@ -87,7 +87,7 @@ sim/
 ├── cov_view.sh             make cov: abre a cobertura no IMC
 ├── full_flow.ps1           fluxo completo a partir do Windows
 ├── waves.tcl               sinais da demonstração no SimVision
-└── logs/                   regress.log, <CFG>/regress.log, cov/, envcheck/, full.log (versionados)
+└── logs/                   regress.log (versionado); <CFG>/, cov/, envcheck/ e full.log saem na execução
 ```
 
 Cada configuração `CFG = T<T>_PP<PP>` (T ∈ {2, 4, 8}, PP ∈ {0, 1}) tem biblioteca, logs e cobertura
@@ -168,7 +168,7 @@ com as mensagens no plano, §11.4.
 
 15 casos, cada um coloca um defeito só no ambiente (define `MM_ENV_CHECK_*`) ou só no firmware
 (variantes do `sim/fwcheck.py`) e confere que a checagem certa dispara. O RTL nunca muda. Lista no plano,
-§13.3; resultado em [`sim/logs/envcheck/envcheck.log`](../sim/logs/envcheck/envcheck.log).
+§13.3; o resultado sai em `sim/logs/envcheck/envcheck.log` (não versionado).
 
 ## Cobertura
 
@@ -183,5 +183,5 @@ com as mensagens no plano, §11.4.
   em `uvm_test_top.env.coverage`; código em `top_tb.u_dut`. O terminal mostra também as métricas da base
   contra as metas. Relatórios de texto e HTML em `sim/logs/cov/<CFG>/`.
 
-Resultados da última execução completa: [`sim/logs/full.log`](../sim/logs/full.log) e
-[`sim/logs/regress.log`](../sim/logs/regress.log); resumo no plano, §16.1.
+Resultado da última regressão: [`sim/logs/regress.log`](../sim/logs/regress.log). O `make -C sim full`
+gera também o `sim/logs/full.log`, que não é versionado. Resumo no plano, §16.1.

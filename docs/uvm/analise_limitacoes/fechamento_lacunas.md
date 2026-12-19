@@ -6,7 +6,7 @@
 | Origem | [Relatório de limitações](relatorio_limitacoes_verificacao.md) (LIM-01 a LIM-29, CEN-01 a CEN-13, seções 4, 7, 8 e 9) |
 | Descrição do comportamento | [Plano de verificação v0.2](../plano_verificacao_uvm.md): este documento só aponta para as seções do plano, não as substitui |
 | Ambiente de execução | WSL `cademics-novo`, Xcelium 24.09 e IMC 24.09 (U19) |
-| Evidência final | `make -C sim full NEW_SEEDS=5` → [`sim/logs/full.log`](../../../sim/logs/full.log) |
+| Evidência final | `make -C sim full NEW_SEEDS=5` → `sim/logs/full.log` (gerado na execução, não versionado) |
 
 ---
 
