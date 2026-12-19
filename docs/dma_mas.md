@@ -1,4 +1,4 @@
-# MAS — Controlador DMA com AXI4 burst e prefetch (ping-pong)
+# MAS: Controlador DMA com AXI4 burst e prefetch (ping-pong)
 
 **Micro-Architecture Specification** do DMA do projeto RV32I + DMA + Systolic Array.
 
@@ -44,7 +44,7 @@ O DMA move as matrizes A e B da DMEM para os buffers locais do acelerador, dispa
 
 Esta versão muda duas coisas em relação ao README:
 
-1. **Barramento AXI4 com burst** no sistema inteiro, em vez de AXI4-Lite single-beat. Cada linha de tile vira **um** burst, em vez de uma transação por palavra.
+1. **Barramento AXI4 com burst** no sistema inteiro; a Entrega 1 usava AXI4-Lite single-beat. Cada linha de tile vira **um** burst, e não uma transação por palavra.
 2. **Prefetch com bancos ping-pong** no acelerador. O DMA carrega o próximo bloco e grava o tile anterior enquanto a malha calcula. Um parâmetro `PINGPONG` liga e desliga isso, para que o ganho seja medido e não só estimado.
 
 ### 1.2 Escopo
@@ -422,7 +422,7 @@ Linha do tempo sem ping-pong (8×8×8, T = 4, L = 2 e `W_OV` = 3 como medidos na
 
 ```mermaid
 gantt
-    title Sem ping-pong (PINGPONG = 0) — um recurso de cada vez
+    title Sem ping-pong (PINGPONG = 0), um recurso de cada vez
     dateFormat X
     axisFormat %s
     section Leitura AXI
@@ -475,7 +475,7 @@ Linha do tempo com ping-pong (mesmo caso da 7.1):
 
 ```mermaid
 gantt
-    title Com ping-pong (PINGPONG = 1) — três recursos em paralelo
+    title Com ping-pong (PINGPONG = 1), três recursos em paralelo
     dateFormat X
     axisFormat %s
     section Leitura AXI
@@ -709,7 +709,7 @@ Todas as FSMs seguem a seção 15: estados como `localparam`, registrador de est
 - **Nomes de `busy`:** `acc_busy` é a porta `busy` do acelerador; `ctrl_busy` é o `STATUS.BUSY`.
 - **Atribuições nas transições:** o que aparece entre parênteses na coluna "Próximo" é feito na transição.
 
-### 9.1 `dma_ctrl` — controle principal
+### 9.1 `dma_ctrl`: controle principal
 
 ![FSM dma_ctrl](img/dma_ctrl_fsm.svg)
 
@@ -733,7 +733,7 @@ As três FSMs só chegam a `*_END` depois de esperar as próprias linhas pendent
 
 `run` vale 1 em `RUN` e `DRAIN`. As FSMs ficam em `*_END` até `run` cair (em `ERROR`, `DONE` ou `IDLE`).
 
-### 9.2 `dma_load` — produtor de blocos
+### 9.2 `dma_load`: produtor de blocos
 
 ![FSM dma_load](img/dma_load_fsm.svg)
 
@@ -764,7 +764,7 @@ Registradores:
 - **`serial_ok`:** com `PINGPONG = 1` é sempre 1. Com `PINGPONG = 0` vale `¬(k0 = 0 ∧ tile_pendente)`, onde `tile_pendente` = há um tile já calculado e não gravado (`c_valid ∨ store_ativo`).
 - **Linhas de padding:** a linha r de A é de padding quando `i0 + r ≥ M` (`nbytes = 0`). Para B, quando `k0 + r ≥ K`. O comando sai do mesmo jeito; o motor escreve zeros sem acessar a memória (10.1).
 
-### 9.3 `dma_compute` — disparo dos tiles
+### 9.3 `dma_compute`: disparo dos tiles
 
 ![FSM dma_compute](img/dma_compute_fsm.svg)
 
@@ -781,7 +781,7 @@ Registradores:
 
 Em `C_WAIT_FULL` o acelerador está sempre livre (só o `dma_compute` dispara tiles). O teste `¬acc_busy` fica como proteção e é verificado pela asserção H2.
 
-### 9.4 `dma_store` — gravação de C
+### 9.4 `dma_store`: gravação de C
 
 ![FSM dma_store](img/dma_store_fsm.svg)
 
@@ -999,7 +999,7 @@ O testbench [`tb/unit_accel/tb_accel.v`](../tb/unit_accel/tb_accel.v) injeta dad
 
 ## 12. Interconexão AXI4
 
-### 12.1 `axi_xbar` — 2 masters × 2 slaves
+### 12.1 `axi_xbar`: 2 masters × 2 slaves
 
 ![Crossbar AXI4](img/axi_xbar.svg)
 
@@ -1022,7 +1022,7 @@ FSM de cada árbitro (por slave e direção):
 
 **Implementação:** [`rtl/top/axi_xbar.v`](../rtl/top/axi_xbar.v). Os árbitros são os registradores `r_busy`/`r_own` (leitura) e `w_busy`/`w_own` (escrita) de cada slave, com `r_last`/`w_last` guardando o último dono para o round-robin. O slave padrão é o índice 2 dos mesmos árbitros. Verificado pelo TB-XBAR (16.2) e por mutação ([`scripts/mutacao_xbar.sh`](../scripts/mutacao_xbar.sh): 7 de 8 mutantes detectados; o restante é equivalente com estes slaves).
 
-### 12.2 `axi_mem_ctrl` — slave AXI4 para a DMEM
+### 12.2 `axi_mem_ctrl`: slave AXI4 para a DMEM
 
 ![Blocos do axi_mem_ctrl](img/axi_mem_ctrl_blocks.svg)
 
@@ -1051,7 +1051,7 @@ Fonte editável: [`img/axi_mem_ctrl_blocks.drawio`](img/axi_mem_ctrl_blocks.draw
 
 Medido no TB-MEM (16.2), sem backpressure: L = 2 do `ARVALID` ao primeiro `RVALID` (o `ARREADY` sai no mesmo ciclo), leitura e escrita de 1 beat por ciclo, e `W_OV` = 2 com W junto do AW. No TB-DMA, o `WVALID` do DMA só sobe 1 ciclo depois do `AWVALID` (10.2), então cada linha de C custa T + 3 (`W_OV` = 3). Com o xbar da Entrega 4 (1 ciclo de grant), espera-se L ≈ 3.
 
-### 12.3 `cpu_axi_adapter` — Porta D → master AXI4 M0
+### 12.3 `cpu_axi_adapter`: Porta D → master AXI4 M0
 
 Converte a interface valid/ready da Porta D (README §4.1) em transações de **1 beat**:
 - `AxLEN = 0`, `AxSIZE = 2`, `AxBURST = INCR`, `ID = 0`.

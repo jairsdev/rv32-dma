@@ -1,11 +1,11 @@
-# Plano de Verificação UVM — top-level RV32I + DMA + Systolic Array
+# Plano de Verificação UVM: top-level RV32I + DMA + Systolic Array
 
 Ambiente UVM 1.2 com checagem automática e cobertura funcional para o top-level do Projeto Final, executado no Cadence Xcelium + SimVision.
 
 | Documento-base | O que pede |
 |---|---|
 | [Enunciado](../spec/enunciado.pdf) §3, §7, §8.d (Entrega 4.iii) e §10.a.iii | Ambiente UVM integrado, dimensões e valores variados, comparação automática com o modelo de referência, waveform de uma operação completa |
-| [SD242 — Trabalho Final de Verificação UVM](Trabalho_Final_Verificacao_UVM.pdf) | Requisitos obrigatórios (§3), arquitetura de referência (§5), estímulo (§6), checagem e cobertura (§7), organização (§8), entregáveis e demonstração (§9–§10) |
+| [SD242: Trabalho Final de Verificação UVM](Trabalho_Final_Verificacao_UVM.pdf) | Requisitos obrigatórios (§3), arquitetura de referência (§5), estímulo (§6), checagem e cobertura (§7), organização (§8), entregáveis e demonstração (§9–§10) |
 
 ### Histórico
 
@@ -162,7 +162,7 @@ Driver e monitor só alcançam o DUT pelo virtual interface.
 | sequencer | `mm_sequencer` = `uvm_sequencer #(mm_job_item)` |
 | driver | `mm_driver`: reset, carga da IMEM e da DMEM por backdoor, `MB_DOORBELL` |
 | monitor | `mm_monitor`: início por `MB_STATE = RUN`, término por `MB_END`, irq; lê caixa, A, B e C |
-| reference model (opcional) | `mm_ref_model` — **adotado** (desenho contínuo) |
+| reference model (opcional) | `mm_ref_model`, **adotado** (desenho contínuo) |
 | scoreboard | `mm_scoreboard`: 2 `uvm_tlm_analysis_fifo`, compara C[i][j] |
 | cobertura | `mm_coverage` = `uvm_subscriber #(mm_obs_item)` |
 | interface (virtual interface) | `mm_if`: `clk`, `rst_n`, `irq` e tarefas de backdoor |
@@ -268,7 +268,7 @@ Com M, N, K ≤ 64, o pior caso é A = 4 KiB, B = 4 KiB e C = 16 KiB. A, B e C u
 
 ## 6. Transações
 
-### 6.1 `mm_job_item` — estímulo (`uvm_sequence_item`)
+### 6.1 `mm_job_item`: estímulo (`uvm_sequence_item`)
 
 | Campo | Tipo | rand | Descrição |
 |---|---|---|---|
@@ -314,7 +314,7 @@ A semente vem do `-svseed`, então o conteúdo é reprodutível. Por último, o 
 
 **Métodos:** `convert2string` (dims, flags, modo e as primeiras linhas de A e B), `do_copy`, `do_compare` (dims, flags e A/B elemento a elemento), `do_print`. Field macros só nos campos escalares.
 
-### 6.2 `mm_obs_item` — observado (`uvm_sequence_item`)
+### 6.2 `mm_obs_item`: observado (`uvm_sequence_item`)
 
 Montado **só** com o que o monitor lê do DUT. O mesmo tipo leva o esperado do reference model ao scoreboard.
 
@@ -703,7 +703,7 @@ SB: desfechos: OC_OK=32 OC_ERR_DIM=8 OC_ERR_ALIGN=6 OC_ERR_READ=13 OC_ERR_WRITE=
 | `cg_mode` | Todos menos os abortados (U22) | No `wfi`, `MB_WAIT_COUNT = 0` só ocorre em job com erro |
 | `cg_outcome`, `cg_seq`, `cg_bus` | Todos os publicados | Desfechos, estado residual e barramento valem para qualquer job |
 
-### 12.1 `cg_dims` — formato da operação e tiling
+### 12.1 `cg_dims`: formato da operação e tiling
 
 | Coverpoint / cross | Bins | Por que importa |
 |---|---|---|
@@ -718,7 +718,7 @@ SB: desfechos: OC_OK=32 OC_ERR_DIM=8 OC_ERR_ALIGN=6 OC_ERR_READ=13 OC_ERR_WRITE=
 | `x_tiles_kblocks` | `cp_tiles × cp_kblocks` | Combinações de prefetch/cálculo/gravação |
 | `x_rem_edge` | `cp_m_exact × cp_n_exact × cp_k_exact`, 8 bins (LIM-20) | Toda combinação de borda em M, N e K |
 
-### 12.2 `cg_data` — valores
+### 12.2 `cg_data`: valores
 
 | Coverpoint / cross | Bins | Por que importa |
 |---|---|---|
@@ -727,7 +727,7 @@ SB: desfechos: OC_OK=32 OC_ERR_DIM=8 OC_ERR_ALIGN=6 OC_ERR_READ=13 OC_ERR_WRITE=
 | `cp_c_sign` | C com `neg`, `pos`, `mixed`, `all_zero` | Sinal do resultado |
 | `x_kind_kblocks` | `cp_data_kind × cp_kblocks` | Extremos acumulados ao longo de vários blocos |
 
-### 12.3 `cg_mode` — interação CPU/DMA
+### 12.3 `cg_mode`: interação CPU/DMA
 
 | Coverpoint / cross | Bins | Por que importa |
 |---|---|---|
@@ -754,7 +754,7 @@ O `cp_irq_seen` e o `x_flags_irq` da v0.1 saíram (LIM-22): o irq é consequênc
   - No terminal, imprime onde olhar e as métricas do `cov_check.py` da base.
 - **Na apresentação:** percentual por covergroup e métrica, e a explicação de cada item descoberto (§12.9 e [`fechamento_lacunas.md`](analise_limitacoes/fechamento_lacunas.md)).
 
-### 12.5 `cg_addr` — mapa de endereços (LIM-12, CEN-10)
+### 12.5 `cg_addr`: mapa de endereços (LIM-12, CEN-10)
 
 | Coverpoint | Bins | Por que importa |
 |---|---|---|
@@ -763,7 +763,7 @@ O `cp_irq_seen` e o `x_flags_irq` da v0.1 saíram (LIM-22): o irq é consequênc
 | `cp_x4k_a`, `cp_x4k_b`, `cp_x4k_c` | `sim`: a região cruza fronteira de 4 KiB | Bursts AXI que não podem cruzar 4 KiB |
 | `cp_c_at_end` | `sim`: C + guarda terminam na última palavra da DMEM | Limite superior da DMEM |
 
-### 12.6 `cg_outcome` — desfechos (CEN-01..04, 06..08)
+### 12.6 `cg_outcome`: desfechos (CEN-01..04, 06..08)
 
 | Coverpoint / cross | Bins | Por que importa |
 |---|---|---|
@@ -773,7 +773,7 @@ O `cp_irq_seen` e o `x_flags_irq` da v0.1 saíram (LIM-22): o irq é consequênc
 | `x_sr` | Com `F_SOFT_RESET`: `{abort, done} × MB_SR_DELAY {zero, curto [1:50], medio [51:500], longo [501:$]}` | Aborto e DONE antes do aborto em cada faixa de atraso. `done,zero` em T = 8 é aceito (U29) |
 | `cp_busy_wait` | Com `F_BUSY_WR`: cada modo de espera | Escritas com `BUSY = 1` em cada caminho do firmware |
 
-### 12.7 `cg_seq` e `cg_bus` — estado residual e barramento
+### 12.7 `cg_seq` e `cg_bus`: estado residual e barramento
 
 | Grupo | Coverpoint / cross | Bins | Por que importa |
 |---|---|---|---|
