@@ -5,8 +5,8 @@
 | Campo | Valor |
 |---|---|
 | Documento | `docs/dma_mas.md` |
-| Versão | 1.3 |
-| Data | 12/12/2026 |
+| Versão | 1.4 |
+| Data | 18/12/2026 |
 | Responsável pelo DMA | Luiz Augusto dos Santos Oliveira ([@guto7191](https://github.com/guto7191)) |
 | Interconexão AXI | João Vítor Cedraz Carneiro ([@JvCedrazC](https://github.com/JvCedrazC)) |
 | Status | Implementado: DMA e DMEM na Entrega 3, crossbar, adapter e top-level na Entrega 4 (`rtl/dma/`, `rtl/top/`) |
@@ -20,6 +20,7 @@
 | 1.1 | 11/11/2026 | Revisão da auditoria: motores com fila de 1 comando; dreno que para na linha e só termina com as FSMs paradas; reset dos bancos no `CHECK`; `last_blk` no lugar de `n_blocks`; `c_release` com tempo definido; `acc_busy`/`acc_active`; `ADDR_*[1:0]` armazenados; fórmula do ping-pong com gargalo de escrita; forma de onda de escrita corrigida |
 | 1.2 | 21/11/2026 | `axi_mem_ctrl` implementado com o frontend AXI4 do projeto `interface_amba` e uma SRAM on-chip (12.2); L e `W_OV` medidos no TB-MEM e no TB-DMA, com as tabelas 7.1, 7.2, 7.5 e 14.2 recalculadas para L = 2 e `W_OV` = 3; TB-MEM; TB-RD, TB-WR e TB-DMA com `MEM=ctrl\|model` (16.2); teste 4 da 16.4 em SKIP com o `axi_mem_ctrl` |
 | 1.3 | 12/12/2026 | Entrega 4: `axi_xbar` (12.1, com a rota de W na grant), `cpu_axi_adapter` (12.3) e `top.v`; TB-XBAR, TB-ADAPTER, TB-TOP e ambiente UVM (16.2); teste 4 da 16.4 rodando no TB-TOP com o DECERR do xbar; `CYCLES` do sistema completo comparado com o TB-DMA (14.1) |
+| 1.4 | 18/12/2026 | Entrega Final: 15.2 com o que foi sintetizado (SoC completo no Genus, T = 2, 4 e 8 com `PINGPONG = 1`) e o caminho crítico medido; questões 2 e 4 da 18.3 fechadas |
 
 ### Como ler este documento
 
@@ -1170,14 +1171,17 @@ No `PINGPONG = 1`, a parcela `kb·Ld` é a carga do primeiro tile (enchimento do
 
 ### 15.2 Síntese
 
-- **Configurações:** sintetizar `accel` + `dma` para T = 2, 4, 8 e `PINGPONG` = 0, 1. São 6 configurações; o enunciado pede no mínimo 3.
-- **SRAMs fora da síntese** (README §10): a SRAM do `axi_mem_ctrl` (`sram_controller_onchip`) é escrita no padrão que as ferramentas inferem como bloco de RAM. Se a síntese puder excluir as SRAMs (18.3), só o frontend AXI entra.
-- **Caminhos críticos esperados:**
+> **Feito (v1.4):** o plano abaixo previa sintetizar só `accel` + `dma` em 6 configurações. A síntese final foi do SoC inteiro, no Cadence Genus 25.13 com a GPDK045, em 3 configurações. Números e análise no relatório técnico (`docs/relatorio_tecnico.pdf`).
+
+- **Configurações sintetizadas:** o SoC completo pelo wrapper `synth/top_synth.v` (CPU, adapter, xbar, frontend AXI da DMEM, DMA e acelerador) com T = 2, 4 e 8 e `PINGPONG = 1`. O enunciado pede no mínimo 3.
+- **SRAMs fora da síntese** (README §10): as duas SRAMs de 64 KiB (IMEM e DMEM) ficaram como portas externas do wrapper. Só o frontend AXI do `axi_mem_ctrl` entra.
+- **Caminhos críticos esperados** (antes da síntese):
   - PE (multiplicador 8×8 + somador 32 bits), que não depende de T.
   - Mux de C (T²:1), que cresce com log T.
   - Somador de endereço de 32 bits no DMA.
   - Caminho combinacional do xbar.
-- **Reports a guardar:** área, timing e utilização de cada configuração, em `synth/<config>/` (enunciado §10.b).
+- **Caminho crítico medido:** nas três configurações, do registrador de posse do árbitro do xbar até o registrador de endereço do controlador da DMEM, passando pelo somador de 32 bits do próximo endereço. Período mínimo de 8,6 a 8,7 ns, com 10 ns de alvo e nenhuma violação.
+- **Reports guardados:** área, gates, timing, potência e QoR de cada configuração, em `synth/reports/t<T>_pp1/` (enunciado §10.b).
 
 ---
 
@@ -1317,6 +1321,6 @@ Cada passo só começa quando os passos de que depende passaram no critério de 
 ### 18.3 Questões em aberto
 
 1. **Para o professor:** trocar AXI4-Lite por AXI4 depois da Entrega 1 precisa ser comunicado ou justificado formalmente?
-2. **Para o professor:** a síntese pode excluir as SRAMs (README §10)?
+2. ~~**Para o professor:** a síntese pode excluir as SRAMs (README §10)?~~ **Decidido na v1.4:** as duas SRAMs ficaram fora da síntese, como portas externas do `synth/top_synth.v` (15.2).
 3. ~~**Para a equipe:** medir L e `W_OV` no TB-MEM e no TB-DMA e atualizar as tabelas 7.2, 7.5 e 14.2 com os valores reais.~~ **Resolvido na v1.2:** L = 2 e `W_OV` = 3 medidos no TB-DMA (14.1); tabelas recalculadas. Falta repetir a medição com o xbar (Entrega 4).
-4. **Para a equipe:** definir a ferramenta de síntese (impacta 15.2).
+4. ~~**Para a equipe:** definir a ferramenta de síntese (impacta 15.2).~~ **Resolvido na v1.4:** Cadence Genus 25.13 com a GPDK045 (15.2).

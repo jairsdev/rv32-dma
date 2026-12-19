@@ -1138,7 +1138,7 @@ Segue o SD242 §12: fechar primeiro o caminho completo com um único teste simpl
 ### 18.2 Questões em aberto
 
 1. ~~**Para o professor:** a escrita por backdoor na DMEM com a CPU rodando (depois do 1º job, com o firmware ocioso em `MB_STATE = IDLE`) é aceita dentro da alternativa A?~~ **Respondida: aceita** (U15/D9, LIM-29).
-2. **Para a equipe:** confirmar os nomes de instância do `top.v` (`u_mem`, `u_imem`, `u_cpu`, `u_dma`, `u_accel`) usados no §2 e no §15.
+2. ~~**Para a equipe:** confirmar os nomes de instância do `top.v` (`u_mem`, `u_imem`, `u_cpu`, `u_dma`, `u_accel`) usados no §2 e no §15.~~ **Confirmados:** são os nomes do `rtl/top/top.v`, e o `verif/top/top_tb_paths.svh` usa os mesmos.
 3. **Para a equipe:** responsáveis por cada passo do §17.
 
 ---

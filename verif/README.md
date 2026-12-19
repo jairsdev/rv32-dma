@@ -101,9 +101,9 @@ Todos os comandos a partir da raiz do repositório, dentro do WSL.
 |---|---|
 | `make -C sim full [NEW_SEEDS=5] [OPEN_IMC=1]` | **Tudo, de ponta a ponta:** clean, firmware, envlint, regressão nas 6 configurações, união da cobertura, portões, envcheck, inject_bug e os TBs da raiz. Resumo em `sim/logs/full.log`, que termina em `FLUXO COMPLETO: PASS` ou `FAIL` |
 | `make -C sim compile [T=4 PP=1]` | Firmware, vetores do `golden.py` e compilação de uma configuração |
-| `make -C sim run TEST=mm_smoke_test SEED=1 [T= PP=]` | Um teste; log em `sim/logs/<CFG>/<teste>_<seed>.log` |
+| `make -C sim run TEST=mm_smoke_test SEED=1 [T= PP=]` | Um teste; log em `sim/logs/<CFG>/<teste>_<seed>.log`. Usa a biblioteca do `make -C sim compile` com os mesmos `T` e `PP`: rode o `compile` antes, senão o `xrun` para com `NOSTUP` |
 | `make -C sim run TEST=mm_rand_full_test SEED=1234 NUM_JOBS=40 COV=1 PLUSARGS=+STALL` | Aleatório com todos os desfechos, cobertura e backpressure AXI |
-| `make -C sim wave TEST=mm_smoke_test` | Roda com `+SHM` e abre o SimVision com `sim/waves.tcl` |
+| `make -C sim wave TEST=mm_smoke_test` | Roda com `+SHM` e abre o SimVision com `sim/waves.tcl`. Também precisa do `compile` antes |
 | `make -C sim regress [T=4 PP=1] [NEW_SEEDS=5]` | Uma configuração: `regress.list` + seeds novas, cobertura e `sim/logs/<CFG>/regress.log` |
 | `make -C sim regress_all [NEW_SEEDS=5]` | As 6 configurações em paralelo, união e portões: `sim/logs/regress.log` |
 | `make -C sim cov [CFG=T4_PP1] [MERGE=1]` | Abre o IMC com a cobertura (funcional e de código). Sem `CFG`, abre a união das 6 configurações. `MERGE=1` refaz o merge antes. Se a base não existir, diz qual comando a gera e para. O IMC continua aberto depois que o terminal fecha; log em `sim/logs/cov/<CFG>/imc_gui.log` |

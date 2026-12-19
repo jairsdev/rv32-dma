@@ -182,7 +182,7 @@ Total: 18 + 4 + 2 + 14 + 9 + 1 + 2 + 1 + 2 = **53**.
 ### 7.2 Expressão (25 termos) e FSM (1 transição)
 
 - **Expressão:** os 25 termos estão um a um em `sim/cov_accepted.txt` e no plano §12.9: 12 do `dma_assert`, 5 de `$error` de protocolo, 4 de burst na S1, 3 de instruções não usadas e 1 guarda redundante. São as mesmas causas dos blocos acima.
-- **Código redundante para revisão do RTL (D7, sem alteração):** `u_dma.u_compute` linha 65, `cp_bank_full && !acc_busy`. O acelerador só começa um tile pelo `tile_start` desse FSM, então `acc_busy = 1` em `C_WAIT_FULL` é impossível e o termo `!acc_busy` nunca é falso.
+- **Código redundante para revisão do RTL (D7, sem alteração):** `u_dma.u_compute` linha 63, `cp_bank_full && !acc_busy`. O acelerador só começa um tile pelo `tile_start` desse FSM, então `acc_busy = 1` em `C_WAIT_FULL` é impossível e o termo `!acc_busy` nunca é falso.
 - **FSM:** a única transição descoberta é `dma_ctrl CT_CHECK → CT_IDLE` (`SOFT_RESET` no `CT_CHECK`), explicada na tabela acima.
 
 ---

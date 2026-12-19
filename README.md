@@ -2,7 +2,7 @@
 
 Implementação em Verilog de um processador RISC-V RV32I com coprocessador de multiplicação matricial e controlador DMA baseado em systolic array, desenvolvido no Programa CI Digital da CEPEDI.
 
-> **Status:** ✅ Projeto concluído (Entregas 1 a 4 + Entrega Final). O sistema completo ([`rtl/top/top.v`](rtl/top/top.v): CPU RV32I, crossbar AXI4 2×2, DMA, systolic array e DMEM) roda o firmware e passa no TB-TOP e no ambiente UVM ([`verif/`](verif/README.md)), com C conferido contra o reference model e contra o `model/golden.py`. Síntese lógica concluída no Cadence Genus 25.13 (GPDK045 45 nm) para T = 2, 4 e 8 em [`synth/reports/`](synth/reports/) e relatório técnico consolidado em [`docs/relatorio_tecnico.pdf`](docs/relatorio_tecnico.pdf).
+> **Status:** ✅ Projeto concluído (Entregas 1 a 4 + Entrega Final). O sistema completo ([`rtl/top/top.v`](rtl/top/top.v): CPU RV32I, crossbar AXI4 2×2, DMA, systolic array e DMEM) roda o firmware e passa no TB-TOP e no ambiente UVM ([`verif/`](verif/README.md)), com C conferido contra o reference model e contra o `model/golden.py`. Síntese lógica feita no Cadence Genus 25.13 (GPDK045 45 nm) para T = 2, 4 e 8 em [`synth/reports/`](synth/reports/), relatório técnico em [`docs/relatorio_tecnico.pdf`](docs/relatorio_tecnico.pdf) e slides das duas apresentações em [`docs/apresentacao/`](docs/apresentacao/).
 >
 > **Especificação do DMA:** a microarquitetura completa do DMA com AXI4 burst e prefetch (ping-pong) está no MAS [`docs/dma_mas.md`](docs/dma_mas.md). Onde este README e o MAS divergirem, vale o MAS.
 
@@ -42,8 +42,8 @@ O sistema calcula **C = A × B**. A CPU apenas configura os endereços e dimens�
 │   ├── top/       # Top-level, xbar, adapter e memória compartilhada (axi_mem_ctrl)
 │   └── third_party/
 │       └── interface_amba/  # Frontend AXI4 copiado do projeto interface_amba (§6.2)
-├── model/         # Golden model (C/C++/Python) com tiling
-├── sw/            # Firmware (C/Assembly RISC-V)
+├── model/         # Golden model em Python, com tiling
+├── sw/            # Firmware em Assembly RISC-V e o montador em Python
 ├── tb/
 │   ├── common/      # Checker AXI, BFM e gerador de backpressure
 │   ├── unit_accel/  # Testbench unitário do acelerador
@@ -119,13 +119,19 @@ Objetivo: garantir que o grupo entendeu o escopo e definiu como os módulos se c
   - [x] Agente com driver por backdoor (carga do firmware, A, B e caixa de correio) e monitor que lê A, B e C da DMEM; reference model SV e scoreboard com comparação automática de C, STATUS, INFO, CYC_COMPUTE, guarda e irq
   - [x] Dimensões de 1 a 64, valores e endereços variados, erros (`ERR_CODE` 1–4), `SOFT_RESET`, escritas com `BUSY = 1`, reset no meio do job e backpressure AXI: 15 testes, com seed na linha de comando ([lista](verif/README.md#testes))
   - [x] Compara C com o golden model automaticamente: o `mm_golden_test` carrega A e B gerados pelo `model/golden.py` e confere C contra o `c_expected.hex` dele (9 vetores, até 64×64×64)
-  - [x] Regressão nas 6 configurações (T = 2, 4, 8 × PP = 0, 1): **234 execuções em TEST PASS**, cobertura funcional 100 % por configuração (T = 8 com uma lacuna aceita) e cobertura de código medida, em [`sim/logs/regress.log`](sim/logs/regress.log). O fluxo inteiro roda com `make -C sim full`, que gera o resumo em `sim/logs/full.log` (não versionado)
+  - [x] Regressão nas 6 configurações (T = 2, 4, 8 × PP = 0, 1): **234 execuções em TEST PASS**, cobertura funcional de 100 % em T = 2 e T = 4 e de 99,70 % em T = 8 (um bin inalcançável, aceito em `sim/cov_accepted.txt`) e cobertura de código medida, em [`sim/logs/regress.log`](sim/logs/regress.log). O fluxo inteiro roda com `make -C sim full`, que gera o resumo em `sim/logs/full.log` (não versionado)
   - [x] Lacunas do [relatório de limitações](docs/uvm/analise_limitacoes/relatorio_limitacoes_verificacao.md) fechadas item a item em [`fechamento_lacunas.md`](docs/uvm/analise_limitacoes/fechamento_lacunas.md); autotestes do ambiente com `make -C sim envcheck` (15/15 OK; o log sai em `sim/logs/envcheck/envcheck.log`, não versionado)
   - [x] Falha injetada (`BUG=1`) detectada: `SB_C` nos elementos C[i0][j0] e TEST FAIL ([`sim/logs/inject_bug_mm_smoke_test_1.log`](sim/logs/inject_bug_mm_smoke_test_1.log))
 - [x] **Forma de onda do sistema completo**: a CPU configurando, o DMA movendo os dados, o systolic array calculando e C sendo gravado (enunciado §7). Em [`docs/waves/`](docs/waves/README.md), com os sinais da demonstração em [`sim/waves.tcl`](sim/waves.tcl):
 
   ![Operação completa no top-level](docs/img/wave_top_smoke.png)
 - [x] **Makefile** com os alvos do top e do UVM, para rodar tudo sem intervenção manual: `make tb_xbar tb_adapter tb_top` na raiz e `make -C sim full` (fluxo completo) e `make -C sim compile run regress regress_all cov envcheck wave` (§6.3)
+
+### Entrega Final — Síntese, relatório e apresentação (18–19/12/2026)
+- [x] **Síntese lógica** de 3 configurações (T = 2, 4 e 8, `PINGPONG = 1`) no Cadence Genus 25.13, com os reports brutos de área, gates, timing, potência e QoR em [`synth/reports/`](synth/reports/) (§10)
+- [x] **Relatório técnico** em PDF: [`docs/relatorio_tecnico.pdf`](docs/relatorio_tecnico.pdf) (fonte em [`docs/relatorio_tecnico.tex`](docs/relatorio_tecnico.tex))
+- [x] **Slides** da defesa do projeto ([`slides_projeto_final.pdf`](docs/apresentacao/slides_projeto_final.pdf)) e do trabalho de UVM ([`slides_uvm.pdf`](docs/apresentacao/slides_uvm.pdf))
+- [x] **Demonstração por forma de onda**: `make -C sim wave TEST=mm_smoke_test` abre a operação completa no SimVision (§6.3)
 
 ---
 
@@ -556,7 +562,7 @@ int main(void) {
 
 ## 8. Modelo de referência (golden model)
 
-- **Linguagem:** Python 3 (proposta), sem dependências externas
+- **Linguagem:** Python 3, sem dependências externas
 - **Local:** [`model/`](model/)
 - **Funcionalidade:**
   - Gera A (M×K) e B (K×N) int8, aleatórios com semente ou de casos fixos.
@@ -600,7 +606,7 @@ python model/golden.py --test-all
 | 4 | 13/12/2026 | Top-level, firmware e UVM integrado | Tássio, Jair, Gabriel, Cedraz | ✅ |
 | Final | 18–19/12/2026 | Relatório técnico, síntese (≥ 3 configurações) e demonstração | Equipe (liderado por Jair e Gabriel) | ✅ |
 
-## 10. Riscos e dúvidas em aberto
+## 10. Riscos e decisões
 
 - **CPU:** ✅ resolvido. O RTL em [`rtl/cpu/`](rtl/cpu/) agora segue esta especificação:
   - FSM multiciclo com as portas I/D valid/ready;
@@ -612,18 +618,11 @@ python model/golden.py --test-all
 - **AXI4:** violações de handshake (`VALID` dependente de `READY`, `VALID` caindo antes do handshake) travam o xbar. Mitigação: assertions nos testbenches unitários.
 - **Desempenho:** mesmo com bursts, a carga de A/B domina a latência (banda de 32 bits). O prefetch com ping-pong esconde cálculo e gravação atrás da carga; o ganho é medido comparando `PINGPONG = 0` e `1` (MAS §7 e §14).
 - **Firmware:** a Porta D não enxerga a IMEM. Um firmware em C precisaria de `.rodata` e `.data` ligados na DMEM (linker script) e pré-carregados por `$readmemh`. O [`sw/firmware.s`](sw/firmware.s) evita isso: não tem dados nem pilha, e na DMEM usa só a caixa de correio.
-- **Dúvidas para o professor:**
-  - O `wfi` acordado pelo `irq` atende o "preferencialmente interrupção"?
-  - A síntese pode excluir as memórias?
+- **Interrupção:** o término usa o `irq` de verdade, que acorda a CPU do `wfi`. Não há trap nem CSRs (§2, linha "Sinalização de término").
+- **Como rodar a síntese:** `make -C synth all` sintetiza T = 2, 4 e 8 (`make -C synth run T=4` faz uma só) e grava os reports em `synth/reports/`. A biblioteca `slow_vdd1v0_basicCells.lib` da GPDK045 não vem no repositório, por ser da Cadence: coloque-a em `BD_Sintese/LIB/` ou passe `LIB_DIR=/caminho/da/lib`.
+- **Memórias na síntese:** as duas SRAMs de 64 KiB ficaram fora. Sintetizadas como flip-flops, passariam de um milhão de células e esconderiam o crescimento do acelerador. O motivo está no relatório técnico, seção 4.1.
 
 ---
-
-## Roadmap das próximas entregas
-
-- **Entrega 2:** MAC + malha sistólica parametrizável, testbench unitário para ≥ 2 tamanhos
-- **Entrega 3:** FSMs do DMA, memória compartilhada, testbench atuando como CPU (BFM)
-- **Entrega 4:** top-level com RV32I, firmware C/Assembly, ambiente UVM com comparação automática contra o golden model
-- **Entrega final:** relatórios de síntese (área, timing, recursos) de ≥ 3 configurações, relatório técnico em PDF, slides e demo de waveform
 
 ## Referências
 
