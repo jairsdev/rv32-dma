@@ -119,8 +119,8 @@ Objetivo: garantir que o grupo entendeu o escopo e definiu como os módulos se c
   - [x] Agente com driver por backdoor (carga do firmware, A, B e caixa de correio) e monitor que lê A, B e C da DMEM; reference model SV e scoreboard com comparação automática de C, STATUS, INFO, CYC_COMPUTE, guarda e irq
   - [x] Dimensões de 1 a 64, valores e endereços variados, erros (`ERR_CODE` 1–4), `SOFT_RESET`, escritas com `BUSY = 1`, reset no meio do job e backpressure AXI: 15 testes, com seed na linha de comando ([lista](verif/README.md#testes))
   - [x] Compara C com o golden model automaticamente: o `mm_golden_test` carrega A e B gerados pelo `model/golden.py` e confere C contra o `c_expected.hex` dele (9 vetores, até 64×64×64)
-  - [x] Regressão nas 6 configurações (T = 2, 4, 8 × PP = 0, 1): **234 execuções em TEST PASS**, cobertura funcional 100 % por configuração (T = 8 com uma lacuna aceita) e cobertura de código medida, em [`sim/logs/regress.log`](sim/logs/regress.log). O fluxo inteiro roda com `make -C sim full` ([`sim/logs/full.log`](sim/logs/full.log))
-  - [x] Lacunas do [relatório de limitações](docs/uvm/analise_limitacoes/relatorio_limitacoes_verificacao.md) fechadas item a item em [`fechamento_lacunas.md`](docs/uvm/analise_limitacoes/fechamento_lacunas.md); autotestes do ambiente em [`sim/logs/envcheck/envcheck.log`](sim/logs/envcheck/envcheck.log) (15/15 OK)
+  - [x] Regressão nas 6 configurações (T = 2, 4, 8 × PP = 0, 1): **234 execuções em TEST PASS**, cobertura funcional 100 % por configuração (T = 8 com uma lacuna aceita) e cobertura de código medida, em [`sim/logs/regress.log`](sim/logs/regress.log). O fluxo inteiro roda com `make -C sim full`, que gera o resumo em `sim/logs/full.log` (não versionado)
+  - [x] Lacunas do [relatório de limitações](docs/uvm/analise_limitacoes/relatorio_limitacoes_verificacao.md) fechadas item a item em [`fechamento_lacunas.md`](docs/uvm/analise_limitacoes/fechamento_lacunas.md); autotestes do ambiente com `make -C sim envcheck` (15/15 OK; o log sai em `sim/logs/envcheck/envcheck.log`, não versionado)
   - [x] Falha injetada (`BUG=1`) detectada: `SB_C` nos elementos C[i0][j0] e TEST FAIL ([`sim/logs/inject_bug_mm_smoke_test_1.log`](sim/logs/inject_bug_mm_smoke_test_1.log))
 - [x] **Forma de onda do sistema completo**: a CPU configurando, o DMA movendo os dados, o systolic array calculando e C sendo gravado (enunciado §7). Em [`docs/waves/`](docs/waves/README.md), com os sinais da demonstração em [`sim/waves.tcl`](sim/waves.tcl):
 
@@ -456,7 +456,7 @@ O [`rtl/top/top.v`](rtl/top/top.v) liga a CPU à IMEM (porta I local) e ao cross
 | `make tb_xbar` | PASS nas 4 execuções (sem backpressure e com 3 sementes): ~1900 checagens e ~1250 transações, com checker de protocolo nas 4 portas e scoreboard de rota |
 | `make tb_adapter` | PASS nos 4 modos (com e sem backpressure, W antes do AW no slave) |
 | `make tb_top` | `TB_TOP ... PASS (12 jobs)` em T = 2, 4, 8 × `PINGPONG` = 0, 1. Inclui o job 9, DECERR com `ERR_CODE = 4` (teste 4 da §16.4) |
-| `make -C sim full` | Ambiente UVM nas 6 configurações: 234 execuções em TEST PASS, cobertura funcional 100 % (T = 8 com uma lacuna aceita) e cobertura de código na união com bloco 95,79 %, estados 100 %, transições 98,65 % e expressão 87,50 % (lacunas aceitas) ([`sim/logs/full.log`](sim/logs/full.log), [`sim/logs/regress.log`](sim/logs/regress.log)) |
+| `make -C sim full` | Ambiente UVM nas 6 configurações: 234 execuções em TEST PASS, cobertura funcional 100 % (T = 8 com uma lacuna aceita) e cobertura de código na união com bloco 95,79 %, estados 100 %, transições 98,65 % e expressão 87,50 % (lacunas aceitas) ([`sim/logs/regress.log`](sim/logs/regress.log)) |
 
 O ambiente UVM está documentado em [`verif/README.md`](verif/README.md): arquivos, comandos, testes, o que o scoreboard confere e como ver a cobertura no IMC. O resumo dos comandos (todos com Xcelium/IMC, no WSL `cademics-novo`):
 
