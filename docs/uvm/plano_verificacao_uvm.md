@@ -1091,12 +1091,12 @@ Duração medida: ver §16.1.
 | 2 | Funcional 100 % em T2 (280/280) e T4 (322/322); 99,70 % (333/334) em T8, com a única lacuna aceita `x_sr done,zero` (U29) |
 | 3 | União: bloco 95,79 %, estados 100 %, transições 98,65 % (atingidas); expressão 87,50 % (aceita, os 25 termos do §12.9); toggle 89,67 % (só reportado). Os 53 blocos e a transição descobertos estão classificados no `fechamento_lacunas.md` §7: nenhum alcançável |
 | 4 | `envcheck` 15/15 OK |
-| 5 | `envlint` OK. Avisos `*W` novos em relação ao E0: os 6 do `xmelab` ao ligar a cobertura de código (`COVDCL`, `COVFDP`, `COVFHT`, `COVMDD`, `COVUTA`, `CGPIDF`). **Pendente de decisão da equipe** (`fechamento_lacunas.md` §10, P1) |
+| 5 | `envlint` OK. Avisos `*W` novos em relação ao E0: os 6 do `xmelab` ao ligar a cobertura de código (`COVDCL`, `COVFDP`, `COVFHT`, `COVMDD`, `COVUTA`, `CGPIDF`). **Aceitos e documentados** (`fechamento_lacunas.md` §10, P1) |
 | 6 | `inject_bug` OK (TEST FAIL com 4 `SB_C`); `tb_top` 6/6, `tb_fw` 12/12 |
 | 7 | Matriz sem linha aberta (`fechamento_lacunas.md` §3 e §4) |
 | 8 | Comparação com `build/e0_snapshot/`: 24 arquivos alterados e 12 novos (com o `cov_view.sh`), todos no §19 (`fechamento_lacunas.md` §9) |
 
-Medições: maior uso do teto de `CYCLES` 70,5 % (T2_PP0, `+STALL`; margem efetiva de 1,42×, pendência P2); menor job 416 ciclos (§7.5).
+Medições: maior uso do teto de `CYCLES` 70,5 % (T2_PP0, `+STALL`; margem efetiva de 1,42×, aceita na decisão P2); menor job 416 ciclos (§7.5).
 
 ---
 
@@ -1139,7 +1139,7 @@ Segue o SD242 §12: fechar primeiro o caminho completo com um único teste simpl
 
 1. ~~**Para o professor:** a escrita por backdoor na DMEM com a CPU rodando (depois do 1º job, com o firmware ocioso em `MB_STATE = IDLE`) é aceita dentro da alternativa A?~~ **Respondida: aceita** (U15/D9, LIM-29).
 2. ~~**Para a equipe:** confirmar os nomes de instância do `top.v` (`u_mem`, `u_imem`, `u_cpu`, `u_dma`, `u_accel`) usados no §2 e no §15.~~ **Confirmados:** são os nomes do `rtl/top/top.v`, e o `verif/top/top_tb_paths.svh` usa os mesmos.
-3. **Para a equipe:** responsáveis por cada passo do §17.
+3. ~~**Para a equipe:** responsáveis por cada passo do §17.~~ **Fechada sem divisão por passo:** o ambiente foi construído pela equipe, e a frente de cada integrante está na tabela Equipe do README.
 
 ---
 

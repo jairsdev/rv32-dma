@@ -207,7 +207,7 @@ As métricas de código por configuração são informativas (a meta vale na uni
 | 2. Funcional por configuração | 6/6 atingida ou com lacuna aceita |
 | 3. Código na união | Bloco, estados e transições atingidos; expressão aceita (U29); itens classificados (seção 7) |
 | 4. `envcheck` | 15 OK, 0 NOK |
-| 5. `envlint` e avisos | `envlint` OK. Avisos `*W` novos em relação ao E0 (que não tinha nenhum): `COVDCL`, `COVFDP`, `COVFHT`, `COVMDD`, `COVUTA` e `CGPIDF`, todos do `xmelab` ao ligar a cobertura de código (U12). Lista em `full.log`. **Pendente de decisão da equipe** (seção 10) |
+| 5. `envlint` e avisos | `envlint` OK. Avisos `*W` novos em relação ao E0 (que não tinha nenhum): `COVDCL`, `COVFDP`, `COVFHT`, `COVMDD`, `COVUTA` e `CGPIDF`, todos do `xmelab` ao ligar a cobertura de código (U12). Lista em `full.log`. **Aceitos e documentados** (seção 10, P1) |
 | 6. Não regressão | `inject_bug` OK (TEST FAIL com 4 `SB_C`); `tb_top` 6/6, `tb_fw` 12/12 no Xcelium |
 | 7. Matriz | Seções 3 e 4 sem linha aberta |
 | 8. Plano × código | Seção 9 |
@@ -227,9 +227,9 @@ Comparação de hash da árvore atual com `build/e0_snapshot/` (fora `build/`, l
 
 ---
 
-## 10. Pendências para decisão da equipe
+## 10. Decisões da equipe
 
-| # | Ponto | Situação |
+| # | Ponto | Decisão |
 |---|---|---|
-| P1 | Avisos `*W` da cobertura de código (portão 5) | Aparecem só por ligar `-coverage all` (U12); não indicam problema no RTL nem no ambiente. O portão 5 pede "nenhum aviso novo". Opções: aceitar documentado ou suprimir com `-nowarn` no `Makefile` |
-| P2 | Margem do teto de `CYCLES` | Margem efetiva medida de 1,42× (seção 6), menor que os 2× da regra de calibração. Opções: manter as constantes e documentar a margem medida, ou recalibrar `Kr`/`K0` com o novo pior caso × 2 |
+| P1 | Avisos `*W` da cobertura de código (portão 5) | Aparecem só por ligar `-coverage all` (U12); não indicam problema no RTL nem no ambiente. O portão 5 pede "nenhum aviso novo". **Decisão: aceitar e documentar.** Suprimir com `-nowarn` esconderia também um aviso real que aparecesse depois nesses mesmos códigos; a lista dos 6 fica aqui e no plano (§16.1, portão 5) |
+| P2 | Margem do teto de `CYCLES` | Margem efetiva medida de 1,42× (seção 6), menor que os 2× da regra de calibração. **Decisão: manter `Kr` e `K0` e documentar a margem medida.** Nenhum job OK chegou perto do teto (pior caso 70,5 %), o caso `cycles` do `envcheck` prova que a checagem dispara, e recalibrar agora mudaria o veredito de toda a regressão já fechada. Se uma mudança futura no RTL passar de 80 % do teto, recalibrar com o novo pior caso × 2 |

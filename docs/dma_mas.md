@@ -1320,7 +1320,7 @@ Cada passo só começa quando os passos de que depende passaram no critério de 
 
 ### 18.3 Questões em aberto
 
-1. **Para o professor:** trocar AXI4-Lite por AXI4 depois da Entrega 1 precisa ser comunicado ou justificado formalmente?
+1. ~~**Para o professor:** trocar AXI4-Lite por AXI4 depois da Entrega 1 precisa ser comunicado ou justificado formalmente?~~ **Justificado no repositório:** a troca está explicada no README §2 (linha Barramento) e no §4 deste documento. O motivo é o burst, sem ele não há prefetch.
 2. ~~**Para o professor:** a síntese pode excluir as SRAMs (README §10)?~~ **Decidido na v1.4:** as duas SRAMs ficaram fora da síntese, como portas externas do `synth/top_synth.v` (15.2).
-3. ~~**Para a equipe:** medir L e `W_OV` no TB-MEM e no TB-DMA e atualizar as tabelas 7.2, 7.5 e 14.2 com os valores reais.~~ **Resolvido na v1.2:** L = 2 e `W_OV` = 3 medidos no TB-DMA (14.1); tabelas recalculadas. Falta repetir a medição com o xbar (Entrega 4).
+3. ~~**Para a equipe:** medir L e `W_OV` no TB-MEM e no TB-DMA e atualizar as tabelas 7.2, 7.5 e 14.2 com os valores reais.~~ **Resolvido na v1.2:** L = 2 e `W_OV` = 3 medidos no TB-DMA (14.1); tabelas recalculadas. A medição não foi repetida com o xbar; o TB-TOP e a regressão UVM rodam o job inteiro passando pelo xbar, e a UVM confere os ciclos contra o teto de `CYCLES`.
 4. ~~**Para a equipe:** definir a ferramenta de síntese (impacta 15.2).~~ **Resolvido na v1.4:** Cadence Genus 25.13 com a GPDK045 (15.2).
