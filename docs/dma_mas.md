@@ -1,12 +1,12 @@
-# MAS — Controlador DMA com AXI4 burst e prefetch (ping-pong)
+# MAS: Controlador DMA com AXI4 burst e prefetch (ping-pong)
 
 **Micro-Architecture Specification** do DMA do projeto RV32I + DMA + Systolic Array.
 
 | Campo | Valor |
 |---|---|
 | Documento | `docs/dma_mas.md` |
-| Versão | 1.3 |
-| Data | 12/12/2026 |
+| Versão | 1.4 |
+| Data | 18/12/2026 |
 | Responsável pelo DMA | Luiz Augusto dos Santos Oliveira ([@guto7191](https://github.com/guto7191)) |
 | Interconexão AXI | João Vítor Cedraz Carneiro ([@JvCedrazC](https://github.com/JvCedrazC)) |
 | Status | Implementado: DMA e DMEM na Entrega 3, crossbar, adapter e top-level na Entrega 4 (`rtl/dma/`, `rtl/top/`) |
@@ -20,6 +20,7 @@
 | 1.1 | 11/11/2026 | Revisão da auditoria: motores com fila de 1 comando; dreno que para na linha e só termina com as FSMs paradas; reset dos bancos no `CHECK`; `last_blk` no lugar de `n_blocks`; `c_release` com tempo definido; `acc_busy`/`acc_active`; `ADDR_*[1:0]` armazenados; fórmula do ping-pong com gargalo de escrita; forma de onda de escrita corrigida |
 | 1.2 | 21/11/2026 | `axi_mem_ctrl` implementado com o frontend AXI4 do projeto `interface_amba` e uma SRAM on-chip (12.2); L e `W_OV` medidos no TB-MEM e no TB-DMA, com as tabelas 7.1, 7.2, 7.5 e 14.2 recalculadas para L = 2 e `W_OV` = 3; TB-MEM; TB-RD, TB-WR e TB-DMA com `MEM=ctrl\|model` (16.2); teste 4 da 16.4 em SKIP com o `axi_mem_ctrl` |
 | 1.3 | 12/12/2026 | Entrega 4: `axi_xbar` (12.1, com a rota de W na grant), `cpu_axi_adapter` (12.3) e `top.v`; TB-XBAR, TB-ADAPTER, TB-TOP e ambiente UVM (16.2); teste 4 da 16.4 rodando no TB-TOP com o DECERR do xbar; `CYCLES` do sistema completo comparado com o TB-DMA (14.1) |
+| 1.4 | 18/12/2026 | Entrega Final: 15.2 com o que foi sintetizado (SoC completo no Genus, T = 2, 4 e 8 com `PINGPONG = 1`) e o caminho crítico medido; questões 2 e 4 da 18.3 fechadas |
 
 ### Como ler este documento
 
@@ -43,7 +44,7 @@ O DMA move as matrizes A e B da DMEM para os buffers locais do acelerador, dispa
 
 Esta versão muda duas coisas em relação ao README:
 
-1. **Barramento AXI4 com burst** no sistema inteiro, em vez de AXI4-Lite single-beat. Cada linha de tile vira **um** burst, em vez de uma transação por palavra.
+1. **Barramento AXI4 com burst** no sistema inteiro; a Entrega 1 usava AXI4-Lite single-beat. Cada linha de tile vira **um** burst, e não uma transação por palavra.
 2. **Prefetch com bancos ping-pong** no acelerador. O DMA carrega o próximo bloco e grava o tile anterior enquanto a malha calcula. Um parâmetro `PINGPONG` liga e desliga isso, para que o ganho seja medido e não só estimado.
 
 ### 1.2 Escopo
@@ -421,7 +422,7 @@ Linha do tempo sem ping-pong (8×8×8, T = 4, L = 2 e `W_OV` = 3 como medidos na
 
 ```mermaid
 gantt
-    title Sem ping-pong (PINGPONG = 0) — um recurso de cada vez
+    title Sem ping-pong (PINGPONG = 0), um recurso de cada vez
     dateFormat X
     axisFormat %s
     section Leitura AXI
@@ -474,7 +475,7 @@ Linha do tempo com ping-pong (mesmo caso da 7.1):
 
 ```mermaid
 gantt
-    title Com ping-pong (PINGPONG = 1) — três recursos em paralelo
+    title Com ping-pong (PINGPONG = 1), três recursos em paralelo
     dateFormat X
     axisFormat %s
     section Leitura AXI
@@ -708,7 +709,7 @@ Todas as FSMs seguem a seção 15: estados como `localparam`, registrador de est
 - **Nomes de `busy`:** `acc_busy` é a porta `busy` do acelerador; `ctrl_busy` é o `STATUS.BUSY`.
 - **Atribuições nas transições:** o que aparece entre parênteses na coluna "Próximo" é feito na transição.
 
-### 9.1 `dma_ctrl` — controle principal
+### 9.1 `dma_ctrl`: controle principal
 
 ![FSM dma_ctrl](img/dma_ctrl_fsm.svg)
 
@@ -732,7 +733,7 @@ As três FSMs só chegam a `*_END` depois de esperar as próprias linhas pendent
 
 `run` vale 1 em `RUN` e `DRAIN`. As FSMs ficam em `*_END` até `run` cair (em `ERROR`, `DONE` ou `IDLE`).
 
-### 9.2 `dma_load` — produtor de blocos
+### 9.2 `dma_load`: produtor de blocos
 
 ![FSM dma_load](img/dma_load_fsm.svg)
 
@@ -763,7 +764,7 @@ Registradores:
 - **`serial_ok`:** com `PINGPONG = 1` é sempre 1. Com `PINGPONG = 0` vale `¬(k0 = 0 ∧ tile_pendente)`, onde `tile_pendente` = há um tile já calculado e não gravado (`c_valid ∨ store_ativo`).
 - **Linhas de padding:** a linha r de A é de padding quando `i0 + r ≥ M` (`nbytes = 0`). Para B, quando `k0 + r ≥ K`. O comando sai do mesmo jeito; o motor escreve zeros sem acessar a memória (10.1).
 
-### 9.3 `dma_compute` — disparo dos tiles
+### 9.3 `dma_compute`: disparo dos tiles
 
 ![FSM dma_compute](img/dma_compute_fsm.svg)
 
@@ -780,7 +781,7 @@ Registradores:
 
 Em `C_WAIT_FULL` o acelerador está sempre livre (só o `dma_compute` dispara tiles). O teste `¬acc_busy` fica como proteção e é verificado pela asserção H2.
 
-### 9.4 `dma_store` — gravação de C
+### 9.4 `dma_store`: gravação de C
 
 ![FSM dma_store](img/dma_store_fsm.svg)
 
@@ -998,7 +999,7 @@ O testbench [`tb/unit_accel/tb_accel.v`](../tb/unit_accel/tb_accel.v) injeta dad
 
 ## 12. Interconexão AXI4
 
-### 12.1 `axi_xbar` — 2 masters × 2 slaves
+### 12.1 `axi_xbar`: 2 masters × 2 slaves
 
 ![Crossbar AXI4](img/axi_xbar.svg)
 
@@ -1021,7 +1022,7 @@ FSM de cada árbitro (por slave e direção):
 
 **Implementação:** [`rtl/top/axi_xbar.v`](../rtl/top/axi_xbar.v). Os árbitros são os registradores `r_busy`/`r_own` (leitura) e `w_busy`/`w_own` (escrita) de cada slave, com `r_last`/`w_last` guardando o último dono para o round-robin. O slave padrão é o índice 2 dos mesmos árbitros. Verificado pelo TB-XBAR (16.2) e por mutação ([`scripts/mutacao_xbar.sh`](../scripts/mutacao_xbar.sh): 7 de 8 mutantes detectados; o restante é equivalente com estes slaves).
 
-### 12.2 `axi_mem_ctrl` — slave AXI4 para a DMEM
+### 12.2 `axi_mem_ctrl`: slave AXI4 para a DMEM
 
 ![Blocos do axi_mem_ctrl](img/axi_mem_ctrl_blocks.svg)
 
@@ -1050,7 +1051,7 @@ Fonte editável: [`img/axi_mem_ctrl_blocks.drawio`](img/axi_mem_ctrl_blocks.draw
 
 Medido no TB-MEM (16.2), sem backpressure: L = 2 do `ARVALID` ao primeiro `RVALID` (o `ARREADY` sai no mesmo ciclo), leitura e escrita de 1 beat por ciclo, e `W_OV` = 2 com W junto do AW. No TB-DMA, o `WVALID` do DMA só sobe 1 ciclo depois do `AWVALID` (10.2), então cada linha de C custa T + 3 (`W_OV` = 3). Com o xbar da Entrega 4 (1 ciclo de grant), espera-se L ≈ 3.
 
-### 12.3 `cpu_axi_adapter` — Porta D → master AXI4 M0
+### 12.3 `cpu_axi_adapter`: Porta D → master AXI4 M0
 
 Converte a interface valid/ready da Porta D (README §4.1) em transações de **1 beat**:
 - `AxLEN = 0`, `AxSIZE = 2`, `AxBURST = INCR`, `ID = 0`.
@@ -1170,14 +1171,17 @@ No `PINGPONG = 1`, a parcela `kb·Ld` é a carga do primeiro tile (enchimento do
 
 ### 15.2 Síntese
 
-- **Configurações:** sintetizar `accel` + `dma` para T = 2, 4, 8 e `PINGPONG` = 0, 1. São 6 configurações; o enunciado pede no mínimo 3.
-- **SRAMs fora da síntese** (README §10): a SRAM do `axi_mem_ctrl` (`sram_controller_onchip`) é escrita no padrão que as ferramentas inferem como bloco de RAM. Se a síntese puder excluir as SRAMs (18.3), só o frontend AXI entra.
-- **Caminhos críticos esperados:**
+> **Feito (v1.4):** o plano abaixo previa sintetizar só `accel` + `dma` em 6 configurações. A síntese final foi do SoC inteiro, no Cadence Genus 25.13 com a GPDK045, em 3 configurações. Números e análise no relatório técnico (`docs/relatorio_tecnico.pdf`).
+
+- **Configurações sintetizadas:** o SoC completo pelo wrapper `synth/top_synth.v` (CPU, adapter, xbar, frontend AXI da DMEM, DMA e acelerador) com T = 2, 4 e 8 e `PINGPONG = 1`. O enunciado pede no mínimo 3.
+- **SRAMs fora da síntese** (README §10): as duas SRAMs de 64 KiB (IMEM e DMEM) ficaram como portas externas do wrapper. Só o frontend AXI do `axi_mem_ctrl` entra.
+- **Caminhos críticos esperados** (antes da síntese):
   - PE (multiplicador 8×8 + somador 32 bits), que não depende de T.
   - Mux de C (T²:1), que cresce com log T.
   - Somador de endereço de 32 bits no DMA.
   - Caminho combinacional do xbar.
-- **Reports a guardar:** área, timing e utilização de cada configuração, em `synth/<config>/` (enunciado §10.b).
+- **Caminho crítico medido:** nas três configurações, do registrador de posse do árbitro do xbar até o registrador de endereço do controlador da DMEM, passando pelo somador de 32 bits do próximo endereço. Período mínimo de 8,6 a 8,7 ns, com 10 ns de alvo e nenhuma violação.
+- **Reports guardados:** área, gates, timing, potência e QoR de cada configuração, em `synth/reports/t<T>_pp1/` (enunciado §10.b).
 
 ---
 
@@ -1316,7 +1320,7 @@ Cada passo só começa quando os passos de que depende passaram no critério de 
 
 ### 18.3 Questões em aberto
 
-1. **Para o professor:** trocar AXI4-Lite por AXI4 depois da Entrega 1 precisa ser comunicado ou justificado formalmente?
-2. **Para o professor:** a síntese pode excluir as SRAMs (README §10)?
-3. ~~**Para a equipe:** medir L e `W_OV` no TB-MEM e no TB-DMA e atualizar as tabelas 7.2, 7.5 e 14.2 com os valores reais.~~ **Resolvido na v1.2:** L = 2 e `W_OV` = 3 medidos no TB-DMA (14.1); tabelas recalculadas. Falta repetir a medição com o xbar (Entrega 4).
-4. **Para a equipe:** definir a ferramenta de síntese (impacta 15.2).
+1. ~~**Para o professor:** trocar AXI4-Lite por AXI4 depois da Entrega 1 precisa ser comunicado ou justificado formalmente?~~ **Justificado no repositório:** a troca está explicada no README §2 (linha Barramento) e no §4 deste documento. O motivo é o burst, sem ele não há prefetch.
+2. ~~**Para o professor:** a síntese pode excluir as SRAMs (README §10)?~~ **Decidido na v1.4:** as duas SRAMs ficaram fora da síntese, como portas externas do `synth/top_synth.v` (15.2).
+3. ~~**Para a equipe:** medir L e `W_OV` no TB-MEM e no TB-DMA e atualizar as tabelas 7.2, 7.5 e 14.2 com os valores reais.~~ **Resolvido na v1.2:** L = 2 e `W_OV` = 3 medidos no TB-DMA (14.1); tabelas recalculadas. A medição não foi repetida com o xbar; o TB-TOP e a regressão UVM rodam o job inteiro passando pelo xbar, e a UVM confere os ciclos contra o teto de `CYCLES`.
+4. ~~**Para a equipe:** definir a ferramenta de síntese (impacta 15.2).~~ **Resolvido na v1.4:** Cadence Genus 25.13 com a GPDK045 (15.2).

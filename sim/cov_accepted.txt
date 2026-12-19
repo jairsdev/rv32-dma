@@ -29,17 +29,17 @@ expr;union;top_tb.u_dut.u_adapter;155;((rst_n && (state == A_RD)) && d_valid) &&
 expr;union;top_tb.u_dut.u_mem.u_ram;73;(rst_n && ram_rd) && ram_wr_req;1;$error leitura e escrita no mesmo ciclo (o proprio RTL trata como violacao: so com defeito)
 # Bursts de varios beats nos registradores do DMA (porta S1): a CPU so faz acessos
 # de 1 beat e o DMA nunca enderaca 0x4xxx_xxxx (CEN-05 fora do escopo, U8)
-expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;86;w_hs && s_wlast;1;burst de escrita com varios beats na S1: nenhum master gera
-expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;110;w_hs && s_wlast;1;burst de escrita com varios beats na S1: nenhum master gera
-expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;149;r_hs && (rd_cnt_q == 8'd0);1;burst de leitura com varios beats na S1: nenhum master gera
-expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;173;r_hs && (rd_cnt_q != 8'd0);1;burst de leitura com varios beats na S1: nenhum master gera
+expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;84;w_hs && s_wlast;1;burst de escrita com varios beats na S1: nenhum master gera
+expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;108;w_hs && s_wlast;1;burst de escrita com varios beats na S1: nenhum master gera
+expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;145;r_hs && (rd_cnt_q == 8'd0);1;burst de leitura com varios beats na S1: nenhum master gera
+expr;union;top_tb.u_dut.u_dma.u_regs.u_axi_if;169;r_hs && (rd_cnt_q != 8'd0);1;burst de leitura com varios beats na S1: nenhum master gera
 # Instrucoes que o firmware do sistema (sw/firmware.s, fixo) nao usa
-expr;union;top_tb.u_dut.u_cpu.u_controller;98;is_branch || is_fence;1;fence: o firmware nao usa
-expr;union;top_tb.u_dut.u_cpu.u_controller;140;is_jal || is_jalr;1;jalr: o firmware nao usa
-expr;union;top_tb.u_dut.u_cpu.u_alu_controller;30;((ALU_Op == 2'b10) && funct7[5]);1;sub: o firmware nao usa
+expr;union;top_tb.u_dut.u_cpu.u_controller;99;is_branch || is_fence;1;fence: o firmware nao usa
+expr;union;top_tb.u_dut.u_cpu.u_controller;141;is_jal || is_jalr;1;jalr: o firmware nao usa
+expr;union;top_tb.u_dut.u_cpu.u_alu_controller;31;((ALU_Op == 2'b10) && funct7[5]);1;sub: o firmware nao usa
 # Guarda redundante: o acelerador so comeca um tile pelo tile_start deste FSM e esta
 # ocioso (acc_busy = 0) sempre que o FSM esta em C_WAIT_FULL
-expr;union;top_tb.u_dut.u_dma.u_compute;65;cp_bank_full && (! acc_busy);1;acc_busy = 1 em C_WAIT_FULL e impossivel (guarda redundante; revisao do RTL, sem alteracao: D7)
+expr;union;top_tb.u_dut.u_dma.u_compute;63;cp_bank_full && (! acc_busy);1;acc_busy = 1 em C_WAIT_FULL e impossivel (guarda redundante; revisao do RTL, sem alteracao: D7)
 #
 # ---------------------------------------------------------------- funcional (por configuracao)
 # x_sr done,zero: o job termina antes de um SOFT_RESET com MB_SR_DELAY = 0. Medido
