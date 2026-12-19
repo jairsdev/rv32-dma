@@ -1,0 +1,706 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage{caption}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    urlcolor=blue!60!black,
+    citecolor=blue!60!black
+}
+
+\captionsetup{font=small, labelfont=bf}
+\emergencystretch=3em
+\graphicspath{{../img/}}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\cod}[1]{\texttt{#1}}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    columns=fullflexible,
+    keepspaces=true,
+    frame=single,
+    framerule=0.3pt,
+    rulecolor=\color{black!30},
+    backgroundcolor=\color{black!3},
+    xleftmargin=4pt,
+    xrightmargin=4pt,
+    breaklines=true
+}
+
+\title{\textbf{Ambiente de Verificação UVM do Sistema RV32I + DMA + \textit{Systolic Array}}\\[4pt]
+\large Relatório Técnico do Trabalho Final de SD242: Arquitetura, Decisões e Resultados}
+
+\author{
+Gabriel Sena Barbosa Silva \and
+Jair Rocha Souza \and
+João Vítor Cedraz Carneiro \and
+Luiz Augusto dos Santos Oliveira \and
+Tássio Carvalho Rodrigues
+}
+
+\date{Programa CI Digital, CEPEDI\\[4pt]Dezembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Este relatório descreve o ambiente UVM que construímos para verificar o sistema completo do projeto final: uma CPU RISC-V RV32I multiciclo, um crossbar AXI4 $2\times2$, um controlador DMA com \textit{prefetch} \textit{ping-pong} e um acelerador de multiplicação matricial em \textit{systolic array} $T\times T$. O DUT é o \cod{top.v} inteiro, que só expõe \cod{clk}, \cod{rst\_n}, \cod{irq} e \cod{halt}. Por isso o estímulo não passa por pinos: o ambiente carrega as memórias por \textit{backdoor} e conversa com um firmware genérico por uma caixa de correio na memória de dados. Cada transação é um job completo $C = A \times B$. O monitor lê do próprio DUT as matrizes e a configuração, um modelo de referência separado calcula o esperado e o scoreboard compara $C$ elemento a elemento, além de conferir o desfecho, o status, os ciclos e cada palavra da memória que mudou durante o job.
+
+A regressão roda 39 execuções em cada uma das seis configurações ($T \in \{2,4,8\}$, \cod{PINGPONG} $\in \{0,1\}$). Na última execução do fluxo completo, feita a partir de um clone limpo do repositório, foram 234 PASS e 0 FAIL, sem nenhuma falha de assertion do RTL nem violação do protocolo AXI. A cobertura funcional chegou a 100\% em $T=2$ e $T=4$ e a 99,70\% em $T=8$, onde falta um único bin que justificamos. Na união das seis configurações, a cobertura de código ficou em 95,79\% de blocos, 100\% de estados de FSM, 98,65\% de transições e 87,50\% de expressões; os 25 termos de expressão que faltam estão listados um a um, com o motivo. Quinze autotestes provam que cada checagem do ambiente dispara quando deve, e uma falha injetada no RTL é detectada com quatro erros apontados por linha e coluna.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{Introdução}
+
+O objetivo da verificação é mostrar, sem depender de inspeção de forma de onda, que a matriz $C$ que o sistema grava na memória é idêntica à de uma implementação de referência, para dimensões e valores de dados variados. Além disso, queríamos medir com cobertura funcional e de código o quanto os testes exercitaram o sistema.
+
+O DUT é o top-level do projeto (\cod{rtl/top/top.v}), com:
+\begin{itemize}
+    \item a CPU RV32I multiciclo e sua memória de instruções local de 64~KiB;
+    \item o \cod{cpu\_axi\_adapter} e o \cod{axi\_xbar} $2\times2$;
+    \item o \cod{axi\_mem\_ctrl} com a memória de dados (DMEM) de 64~KiB;
+    \item o controlador DMA;
+    \item o acelerador \textit{systolic array} $T\times T$.
+\end{itemize}
+
+Escolhemos verificar o sistema inteiro, e não cada bloco isolado, porque os blocos já tinham testbenches unitários (em \cod{tb/}) e o que faltava provar era a integração: a CPU programando o DMA pelo firmware, o DMA buscando os operandos pelo crossbar enquanto a CPU disputa a mesma memória, o acelerador acumulando entre blocos de $K$ e o resultado voltando à DMEM.
+
+O ambiente segue a metodologia UVM 1.2 e roda no Cadence Xcelium 24.09, com o IMC 24.09 para a cobertura. Todo o fluxo é executado no WSL da disciplina, apenas com software da Cadence. Os arquivos ficam em \cod{verif/} (ambiente) e \cod{sim/} (scripts, Makefile e logs). O plano de verificação completo, com a rastreabilidade de cada requisito, está em \cod{docs/uvm/plano\_verificacao\_uvm.md}; este relatório resume o que foi feito e por quê.
+
+\subsection{Escopo}
+
+A Tabela~\ref{tab:escopo} resume o que entrou e o que ficou de fora.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Escopo da verificação.}
+\label{tab:escopo}
+\begin{tabularx}{\textwidth}{LL}
+\toprule
+\textbf{Dentro} & \textbf{Fora} \\
+\midrule
+Jobs $C = A \times B$ com $M$, $N$, $K$ de 1 a 64, inclusive no aleatório & Dimensões maiores que 64 (o requisito é de 1 a 64) \\
+Dados aleatórios e dirigidos: extremos, zeros, identidade, só negativos, todos $-128$ & DMA programado para endereçar a região de registradores \cod{0x4xxx\_xxxx}: é programação inválida e a constraint de endereço nunca a gera \\
+Endereços de $A$, $B$ e $C$ espalhados pela DMEM, encostados, cruzando 4~KiB e no fim da memória & Falhas novas injetadas no RTL além da falha de demonstração \\
+Modos de espera do firmware: \cod{wfi}, \textit{polling} e disputa da DMEM & Estado dos bancos \textit{ping-pong} como cobertura funcional: fica na cobertura de FSM \\
+Códigos de erro 1 a 4 e suas prioridades, aborto por \cod{SOFT\_RESET}, escritas com \cod{BUSY = 1} e reset no meio do job & \\
+\textit{Backpressure} aleatória no barramento e checagem do protocolo AXI & \\
+As seis configurações $T \times$ \cod{PINGPONG} e cobertura de código do DUT & \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Requisitos e Regras de Acesso ao DUT}
+
+O enunciado do SD242 pede um ambiente com os componentes clássicos da UVM (transação, sequences, sequencer, driver, monitor passivo, agente configurável, scoreboard, cobertura e testes por \cod{+UVM\_TESTNAME}) e impõe regras sobre como o ambiente pode tocar o DUT. Transformamos esses pedidos e as limitações que encontramos no caminho em 47 requisitos rastreáveis (VREQ-01 a VREQ-47). Cada um aponta para o componente que o atende e para o teste ou checagem que o comprova. A tabela completa está no §3 do plano de verificação.
+
+As regras de acesso são as que mais moldaram a arquitetura. A Tabela~\ref{tab:regras} mostra como cada uma é garantida.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Regras de acesso do SD242 §6 e como o ambiente as cumpre.}
+\label{tab:regras}
+\begin{tabularx}{\textwidth}{p{5.2cm}L}
+\toprule
+\textbf{Regra} & \textbf{Como é garantida} \\
+\midrule
+Registradores do DMA configurados só pelo firmware & O ambiente nunca acessa \cod{0x4000\_xxxx}, e a interface nem tem tarefa para isso. Não há nenhum \cod{force} em \cod{verif/} \\
+\textit{Backdoor} só nas memórias de instruções e de dados & A interface só oferece \cod{imem\_load}, \cod{dmem\_write}, \cod{dmem\_read} e \cod{dmem\_clear} \\
+Referências hierárquicas só no \cod{top\_tb} e na interface & Os caminhos ficam em \cod{`define} no \cod{top\_tb\_paths.svh} e só são usados dentro do \cod{mm\_if}. O alvo \cod{make envlint} confere que não há \cod{u\_dut} em agentes, env ou testes \\
+Monitor obtém os dados do DUT, não do driver & O monitor lê a caixa de correio, $A$, $B$ e $C$ da DMEM. O item observado não tem nenhum campo copiado do item do driver \\
+Toda espera tem \textit{timeout} & Driver: \cod{uvm\_fatal}; monitor: \cod{uvm\_error} e item marcado como \textit{timeout}; teste: limite global de tempo \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
+\section{Arquitetura do Ambiente}
+
+A Figura~\ref{fig:arq} mostra a organização. Ela segue a figura de referência do SD242 §5: o \cod{env} fica em cima, com o agente, o modelo de referência, o scoreboard e a cobertura; o \cod{top\_tb} fica embaixo, com a interface e o DUT. Driver e monitor só alcançam o DUT pelo \textit{virtual interface}, e todas as ligações entre componentes são TLM, feitas no \cod{connect\_phase}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{uvm_arquitetura.png}
+\caption{Arquitetura do ambiente UVM. Em ciano, as conexões TLM; em preto, o acesso ao DUT pelo \textit{virtual interface}.}
+\label{fig:arq}
+\end{figure}
+
+A Tabela~\ref{tab:componentes} lista os componentes e o papel de cada um.
+
+{\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{3.8cm}p{10.6cm}}
+\caption{Componentes do ambiente.}\label{tab:componentes}\\
+\toprule
+\textbf{Componente} & \textbf{Papel} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Componente} & \textbf{Papel} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\cod{mm\_job\_item} & Transação de estímulo: um job completo (dimensões, dados, modo de espera, endereços, defeitos) \\
+\cod{mm\_obs\_item} & Transação observada: tudo o que o monitor leu do DUT. O mesmo tipo leva o esperado ao scoreboard \\
+\cod{mm\_sequencer} & \cod{uvm\_sequencer \#(mm\_job\_item)} \\
+\cod{mm\_driver} & Reset, carga do firmware, escrita de $A$, $B$ e da caixa por \textit{backdoor}, disparo do job \\
+\cod{mm\_monitor} & Passivo. Detecta início e fim do job pela caixa, lê configuração, $A$, $B$, $C$ e a DMEM inteira, publica no \textit{analysis port} \\
+\cod{mm\_agent} + \cod{mm\_agent\_cfg} & Agente configurável: \textit{virtual interface}, \cod{is\_active}, $T$, \cod{PINGPONG}, \textit{timeouts}, constantes de ciclos \\
+\cod{mm\_ref\_model} & Calcula o desfecho e o $C$ esperados a partir do que o monitor observou \\
+\cod{mm\_scoreboard} & Duas FIFOs TLM (observado e esperado); compara job a job \\
+\cod{mm\_coverage} & \cod{uvm\_subscriber}; sete covergroups amostrados do item observado \\
+\cod{mm\_env} & Cria e liga os componentes por \textit{factory} \\
+\cod{mm\_base\_test} e derivados & Montam a configuração, rodam as sequences, conferem contagens e imprimem o veredito \\
+\cod{mm\_if} & \textit{Virtual interface}: \cod{clk}, \cod{rst\_n}, \cod{irq}, \cod{halt}, contadores e tarefas de \textit{backdoor} \\
+\cod{top\_tb} & Gera o \textit{clock}, instancia o DUT e a interface, liga os \cod{axi\_checker} e chama \cod{run\_test()} \\
+\end{longtable}
+}
+
+As conexões TLM são cinco: o \cod{seq\_item\_port} do driver no sequencer, e o \textit{analysis port} do monitor indo para o modelo de referência, para a FIFO de observados do scoreboard e para a cobertura. O modelo de referência publica o esperado na FIFO de esperados do scoreboard.
+
+%=====================================================================
+\section{Decisões de Projeto}
+
+O SD242 pede que as escolhas sejam justificadas. Registramos 29 decisões no plano (U1 a U29). As seis primeiras definiram a forma do ambiente; as demais vieram do fechamento das lacunas que encontramos depois da primeira versão.
+
+\subsection{As seis decisões que definiram o ambiente}
+
+\paragraph{U1. Memórias carregadas por \textit{backdoor}.} O enunciado oferece duas alternativas: carregar as memórias por \textit{backdoor} (alternativa A) ou fazer o driver se passar por memória, respondendo às requisições do barramento (alternativa B). As memórias do nosso projeto já ficam dentro do \cod{top.v}, então a alternativa B exigiria criar uma porta de memória no top só para o teste. Com a alternativa A, o driver fica simples e o DUT continua exatamente como foi projetado. Os registradores do DMA continuam sendo programados só pelo firmware, como a regra pede.
+
+\paragraph{U2. Firmware genérico com caixa de correio.} O firmware é um só binário, que lê os parâmetros do job de uma área fixa da DMEM, a caixa de correio em \cod{0x1000\_0000}. Assim, qualquer job aleatório roda sem recompilar, e uma mesma simulação executa vários jobs seguidos. O formato da caixa tem uma fonte única (\cod{sw/mailbox.inc}), da qual um script gera tanto o cabeçalho do firmware quanto o pacote SystemVerilog usado pelo ambiente, para os dois lados nunca divergirem.
+
+\paragraph{U3. Um item é um job completo.} A alternativa seria um item por acesso ao barramento ou por registrador. Mas o estímulo deste DUT é o conteúdo da memória e a resposta é a matriz $C$. O que queremos verificar é a operação $C = A \times B$, não cada transferência AXI, que já tem checagem própria de protocolo.
+
+\paragraph{U4. Reset só no primeiro job.} Os jobs seguintes começam do estado que o anterior deixou, como no uso real. Isso exercita o estado residual do DMA, dos bancos \textit{ping-pong} e do acelerador. A escrita do próximo job só acontece com o firmware ocioso (\cod{MB\_STATE = IDLE}), parado lendo a caixa: nesse momento nem a CPU nem o DMA tocam em $A$, $B$ ou $C$. Perguntamos ao professor se essa escrita com a CPU ligada era aceita dentro da alternativa A, e a resposta foi sim (decisão U15).
+
+\paragraph{U5. Término detectado pela caixa, não pelo pino.} O fim do job é \cod{MB\_END == job}, lido por \textit{backdoor}. \cod{MB\_END} é a última escrita do firmware em cada job: quando ela aparece, $C$ e a saída da caixa estão completos. O pino \cod{irq} sozinho não serviria, porque não sobe no modo \textit{polling} e cai logo depois que o firmware limpa o status. O \cod{irq} continua sendo registrado e conferido.
+
+\paragraph{U6. Modelo de referência separado, ligado por TLM.} O enunciado lista o modelo de referência separado como item desejável. Ele calcula $C$ a partir das matrizes que o monitor leu do DUT, e não das que o driver pretendia escrever. Assim o esperado nunca depende do item de estímulo, e a randomização acontece dentro do UVM, sem precisar rodar o modelo em Python antes de cada seed.
+
+\subsection{Decisões do fechamento das lacunas}
+
+Depois da primeira versão, fizemos uma análise crítica do próprio ambiente e registramos 29 limitações (LIM-01 a LIM-29) e 13 cenários faltantes (CEN-01 a CEN-13) no documento \cod{relatorio\_limitacoes\_verificacao.md}. A equipe decidiu como tratar cada um (decisões D1 a D13), e a implementação gerou mais algumas. A Tabela~\ref{tab:decisoes} resume as principais.
+
+\begin{longtable}{p{1.3cm}p{5.6cm}p{7.6cm}}
+\caption{Decisões tomadas no fechamento das lacunas.}\label{tab:decisoes}\\
+\toprule
+\textbf{\#} & \textbf{Decisão} & \textbf{Por quê} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Decisão} & \textbf{Por quê} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\small U7 & \small Erros 1 a 4, \cod{SOFT\_RESET}, escritas com \cod{BUSY = 1} e reset no meio do job entram no UVM & \small São alcançáveis só pela caixa e pelo \cod{rst\_n}, sem violar as regras, e exercitam o sistema integrado (limpeza dos bancos, dreno, \cod{irq}) \\
+\small U9 & \small Regressão nas seis configurações & \small Código que depende de parâmetro (\cod{PINGPONG = 0}, $T=2$ sem bloco parcial, $T=8$ com duas palavras por linha) só roda na configuração correspondente \\
+\small U10 & \small \cod{axi\_checker} nos barramentos e \textit{backpressure} aleatória nas portas da DMEM e do DMA & \small Reaproveita módulos já validados em \cod{tb/common}. Sem o \textit{define}, o \cod{top.v} é o original; sem \cod{+STALL}, o \textit{stall} é transparente \\
+\small U11 & \small Dimensões de 1 a 64 também no aleatório & \small É o requisito; a primeira versão sorteava só até 32 \\
+\small U12 & \small Cobertura de código com metas na união: bloco $\geq 95\%$, expressão $\geq 90\%$, estados 100\%, transições $\geq 90\%$ & \small Mede o que a cobertura funcional não vê. Nada é excluído no IMC: cada item descoberto é listado e explicado \\
+\small U13 & \small Nenhuma falha nova no RTL além da de demonstração & \small O RTL funcional não muda. A capacidade de detectar erro de endereço e escrita fora de $C$ é provada com firmwares defeituosos \\
+\small U14 & \small Conferir \cod{CYCLES}, o contador de espera e o rascunho do modo de disputa & \small Valores derivados do DUT passam a ter limites que não dependem da saída do DUT \\
+\small U16 & \small Dez seeds fixas mais cinco seeds novas por rodada, gravadas no log & \small Cada rodada explora estímulo novo sem perder a reprodutibilidade \\
+\small U17 & \small Assertions do RTL no veredito sem alterar o RTL & \small O \cod{top\_tb} lê o contador de falhas das assertions do DMA, e o Makefile varre o log atrás dos \cod{\$error} dos demais blocos \\
+\small U18 & \small Autotestes do ambiente fora da regressão (\cod{make envcheck}) & \small A regressão fica só com casos que devem passar; o \cod{envcheck} prova que cada checagem dispara \\
+\small U20 & \small $C$ preenchida com \cod{0xC5C5\_C5C5} antes do job & \small Com $C$ zerada, um elemento não escrito passaria sempre que o esperado fosse 0. O valor tem módulo de cerca de $9{,}8\cdot10^{8}$, inalcançável com $K \leq 64$ \\
+\small U24 & \small Escritas com \cod{BUSY = 1} só com $M, N, K \geq \max(T,4)$ & \small Medimos no Xcelium que, em $T=2$, um job $2\times2\times2$ fica só 49 ciclos ocupado, e a escrita de teste chegava depois de o \cod{BUSY} cair \\
+\small U25 & \small \textit{Timeout} por job proporcional ao tamanho & \small Detecta travamento cedo em jobs pequenos sem cortar os de $64\times64\times64$ em $T=2$ com \textit{stall} \\
+\small U28 & \small Mais de um \cod{wfi} por job vira \cod{ignore\_bins} & \small É impossível: o \cod{irq} só sobe no fim, e com ele em 1 o \cod{wfi} não para \\
+\small U29 & \small Portão de cobertura com lista exata de exceções aceitas & \small Uma meta abaixo do alvo só passa se cada item que falta estiver listado com motivo; qualquer item novo derruba o portão \\
+\end{longtable}
+
+%=====================================================================
+\section{Como o Estímulo Chega ao DUT}
+
+\subsection{A caixa de correio}
+
+O firmware (\cod{sw/firmware.s}, 119 instruções) fica num laço lendo a caixa. Quando o número do job em \cod{MB\_DOORBELL} difere do último atendido, ele marca \cod{MB\_STATE = RUN}, programa os registradores do DMA, dispara a operação e espera pelo modo pedido. Ao final, lê o status, os contadores de ciclos e a identificação do hardware, limpa o status e grava tudo na saída da caixa, escrevendo \cod{MB\_END} por último. A Tabela~\ref{tab:caixa} mostra os campos principais.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Campos da caixa de correio usados pelo ambiente.}
+\label{tab:caixa}
+\begin{tabularx}{\textwidth}{p{1.6cm}p{3.6cm}p{2.2cm}L}
+\toprule
+\textbf{Offset} & \textbf{Campo} & \textbf{Quem escreve} & \textbf{Uso} \\
+\midrule
+\cod{0x00} & \cod{MB\_DOORBELL} & driver, por último & Número do job; \cod{0xFFFF\_FFFF} encerra o firmware \\
+\cod{0x04} & \cod{MB\_FLAGS} & driver & Interrupção, disputa da DMEM, aborto, escrita com \cod{BUSY} \\
+\cod{0x08}--\cod{0x1C} & Endereços e dimensões & driver & Configuração do job, com o defeito quando o teste pede \\
+\cod{0x40} & \cod{MB\_STATE} & firmware & Ocioso, rodando ou parado. O monitor usa \cod{RUN} como início \\
+\cod{0x44}, \cod{0x54} & Status antes e depois da limpeza & firmware & Definem o desfecho observado \\
+\cod{0x48}, \cod{0x4C} & \cod{MB\_CYCLES}, \cod{MB\_CYC\_COMPUTE} & firmware & Conferidos contra fórmula e teto \\
+\cod{0x58} & \cod{MB\_WAIT\_COUNT} & firmware & Número de \cod{wfi}, leituras de status ou voltas de espera \\
+\cod{0x7C} & \cod{MB\_END} & firmware, por último & Término do job \\
+\cod{0x80}--\cod{0xFC} & Rascunho & firmware & Escritas da CPU durante a disputa da DMEM \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Mapa da DMEM e endereços}
+
+A caixa ocupa os primeiros 256 bytes. O resto da DMEM recebe $A$, $B$ e $C$ em qualquer posição e ordem, alinhados a 4 bytes e sem sobreposição, com adjacência permitida. Logo depois de $C$, o driver escreve uma palavra-guarda \cod{0xDEAD\_BEEF}, que não pode mudar. Com $M, N, K \leq 64$, o pior caso é $A$ e $B$ com 4~KiB e $C$ com 16~KiB.
+
+Os testes dirigidos antigos usam um mapa fixo, para manter os logs reprodutíveis. O aleatório e os testes novos sorteiam os endereços, e há um teste dedicado com regiões encostadas, cruzando fronteiras de 4~KiB e terminando na última palavra da DMEM. Nos testes de erro, o item guarda os endereços válidos e o driver escreve na caixa a versão com defeito: desalinhada, fora da DMEM (que gera SLVERR no controlador de memória) ou fora de qualquer escravo (que gera DECERR no crossbar).
+
+%=====================================================================
+\section{Transações}
+
+\subsection{\cod{mm\_job\_item}: o estímulo}
+
+O item carrega o tipo (job, encerramento ou reset entre jobs), as dimensões, as \textit{flags}, o modo de dados, as matrizes, os endereços, o defeito a injetar na caixa e os parâmetros de aborto e de reset no meio do job. As constraints principais são:
+
+\begin{itemize}
+    \item \textbf{Dimensões:} sempre em $[1, 64]$, com uma distribuição que favorece os casos de borda do \textit{tiling}: \cod{dist \{1 := 2, [2:T-1] := 2, T := 3, T+1 := 3, [T+2:64] :/ 10\}}. O tamanho exato da malha e um elemento a mais aparecem com frequência, porque é nas bordas dos blocos que os erros costumam aparecer.
+    \item \textbf{Modo de espera:} 60\% só interrupção, 20\% \textit{polling}, 10\% interrupção com disputa e 10\% só disputa.
+    \item \textbf{Dados:} aleatório com peso 6 e cada um dos outros oito modos com peso 1.
+    \item \textbf{Endereços:} válidos, sem sobreposição e com limite superior explícito em cada endereço. Sem esse limite, a soma endereço + tamanho estourava 32 bits e o \textit{solver} aceitava regiões que davam a volta na memória.
+    \item \textbf{Ordem de resolução:} dimensões antes do modo de dados e dos tamanhos, tamanhos antes dos endereços.
+\end{itemize}
+
+O \cod{post\_randomize} dimensiona e preenche $A$ e $B$ de acordo com o modo (Tabela~\ref{tab:dados}) e monta os campos que vão para a caixa. A semente vem do \cod{-svseed}, então o conteúdo é reprodutível.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Modos de preenchimento de $A$ e $B$.}
+\label{tab:dados}
+\begin{tabularx}{\textwidth}{p{2.6cm}L}
+\toprule
+\textbf{Modo} & \textbf{Conteúdo} \\
+\midrule
+\cod{RANDOM} & Uniforme em $[-128, 127]$ \\
+\cod{EXTREMES} & Só $-128$ e $127$ \\
+\cod{ZEROS}, \cod{ONES} & Tudo 0; tudo 1 (então $C_{ij} = K$) \\
+\cod{IDENTITY} & $A$ aleatória e $B$ identidade (então $C = A$) \\
+\cod{ALT\_SIGN}, \cod{SMALL} & Sinal alternado por posição; valores em $[-2, 2]$ \\
+\cod{NEGATIVE} & Só negativos \\
+\cod{MIN\_ALL} & Tudo $-128$: com $K = 64$, $|C| = 64 \cdot 2^{14} = 2^{20}$, o maior valor possível \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{\cod{mm\_obs\_item}: o observado}
+
+É montado só com o que o monitor leu do DUT: a configuração da caixa, $A$ e $B$ lidas da DMEM, $C$, toda a saída da caixa, o pino \cod{irq} durante o job, o pino \cod{halt} no fim, a palavra-guarda, a contagem de X/Z, a lista de todas as palavras da DMEM que mudaram durante o job e o número de ciclos de disputa entre CPU e DMA. Os campos de esperado (desfecho, teto de ciclos, regiões que o job pode escrever) só são preenchidos no item publicado pelo modelo de referência.
+
+Os dois itens implementam \cod{convert2string}, \cod{do\_copy}, \cod{do\_compare} e \cod{do\_print}. O scoreboard usa uma comparação própria para conseguir reportar linha e coluna de cada divergência.
+
+%=====================================================================
+\section{Componentes em Detalhe}
+
+\subsection{Interface e \cod{top\_tb}}
+
+A \cod{mm\_if} tem os pinos \cod{clk}, \cod{rst\_n}, \cod{irq} e \cod{halt}, três contadores dirigidos pelo \cod{top\_tb} (falhas de assertion do DMA, violações de protocolo AXI e ciclos de disputa da DMEM) e as tarefas de \textit{backdoor}. A leitura da DMEM existe em dois e em quatro estados: a de quatro preserva X e Z, para o scoreboard acusar valores indefinidos.
+
+O \cod{top\_tb} gera o \textit{clock} de 10~ns, instancia o \cod{top} com os parâmetros vindos de \cod{-define T=} e \cod{-define PP=}, publica o \textit{virtual interface} no \cod{config\_db} e chama \cod{run\_test()}. É o único lugar com referências hierárquicas ao DUT. Ele também liga quatro instâncias de \cod{axi\_checker} (porta da CPU, porta do DMA, porta da DMEM e porta dos registradores) e, com \textit{stall}, mais duas, uma de cada lado do gerador de \textit{backpressure}.
+
+\subsection{Driver}
+
+O driver recebe o item e, no primeiro job, segura o reset, carrega o firmware na IMEM e zera a DMEM. Nos seguintes, espera o firmware ficar ocioso. Em seguida escreve $A$ e $B$ com o layout do projeto, preenche $C$ com o valor-veneno, escreve a guarda e a entrada da caixa e, por último, o número do job em \cod{MB\_DOORBELL}. Então espera \cod{MB\_END} igual ao job, com \textit{timeout}, só para não escrever o próximo job por cima do atual. O driver não publica nada e não conversa com o monitor.
+
+Nos testes de reset no meio do job, ele espera o \cod{RUN}, conta o atraso sorteado e derruba o \cod{rst\_n}. Se o job terminar antes do fim do atraso, o reset vira um reset entre jobs (decisão U23), para os contadores de jobs e de resets do teste continuarem batendo.
+
+\subsection{Monitor}
+
+O monitor espera \cod{MB\_STATE = RUN} com um número de job novo, tira uma cópia da DMEM inteira e lê a configuração, $A$ e $B$. Enquanto o job roda, registra se o \cod{irq} subiu. Quando \cod{MB\_END} chega, lê a saída da caixa, o pino \cod{halt}, $C$ e a guarda, tira outra cópia da DMEM e guarda toda palavra que mudou. Se houve reset durante o job, o item é descartado. No fim do teste, imprime quantos jobs publicou e descartou e a menor duração de job que viu.
+
+O monitor lê a caixa a cada 16 ciclos. Um job mais curto que isso poderia passar despercebido, então medimos: o menor job da regressão das seis configurações, em 14/12/2026, levou 416 ciclos, 26 vezes o período de leitura.
+
+\subsection{Modelo de referência}
+
+Recebe o item observado e classifica o desfecho esperado usando só a configuração lida da caixa, na mesma prioridade do controlador do DMA:
+\begin{enumerate}
+    \item alguma dimensão zero: erro de dimensão (código 1);
+    \item algum endereço desalinhado: erro de alinhamento (código 2);
+    \item alguma palavra de $A$ ou $B$ fora da DMEM: erro de leitura (código 3);
+    \item alguma palavra de $C$ fora da DMEM: erro de escrita (código 4);
+    \item senão, OK.
+\end{enumerate}
+No desfecho OK calcula $C_{ij} = \sum_k A_{ik} B_{kj}$ em \cod{int} de 32 bits com sinal, a mesma aritmética do acumulador e do modelo em Python. Também calcula o status esperado, a identificação do hardware, a fórmula de ciclos de cálculo, o teto de \cod{CYCLES} e a lista de regiões da DMEM que o job pode escrever. Nunca usa $C$ nem qualquer outra saída do DUT.
+
+\subsection{\textit{Backpressure} aleatória}
+
+Com o \textit{define} \cod{MM\_STALL}, que o Makefile sempre passa ao compilar o UVM, o \cod{top.v} ganha duas instâncias de \cod{axi\_rand\_stall}: uma entre o DMA e o crossbar e outra entre o crossbar e o controlador da DMEM. Elas só seguram os \textit{handshakes} quando o teste roda com \cod{+STALL}; sem o \textit{plusarg} são transparentes, e sem o \textit{define} o \cod{top.v} é exatamente o original, usado nos testbenches da raiz e na síntese.
+
+%=====================================================================
+\section{Sequência de um Job}
+
+A Figura~\ref{fig:seq} mostra a troca de mensagens de um job, do item criado pela sequence até a comparação no scoreboard.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{uvm_sequencia.png}
+\caption{Sequência de um job no ambiente.}
+\label{fig:seq}
+\end{figure}
+
+O fim do teste é controlado por um item de encerramento: o driver escreve \cod{MB\_EXIT}, o firmware responde e para em \cod{ebreak}, e o teste espera até 200 ciclos pelo pino \cod{halt} antes de derrubar a objeção.
+
+Há três níveis de \textit{timeout}. O de cada job vale quatro vezes o teto de \cod{CYCLES} mais 100.000 ciclos. O global, que só pega travamento, é de 500, 250 e 125~ms simulados para $T = 2$, 4 e 8. O terceiro é a espera pelo \cod{halt} no fim.
+
+%=====================================================================
+\section{Sequences e Plano de Testes}
+
+\subsection{Testes}
+
+Todos os testes derivam do \cod{mm\_base\_test}, que cria a configuração, imprime a topologia, roda a sequence principal e o encerramento e, no \cod{check\_phase}, confere se o número de jobs comparados mais os descartados por reset bate com o de jobs entregues, se os resets do driver batem com os descartes do monitor e se as assertions do RTL e os \cod{axi\_checker} ficaram em zero. A Tabela~\ref{tab:testes} lista os 15 testes. As contagens são da configuração $T = 4$, \cod{PINGPONG} = 1.
+
+\begin{longtable}{p{3.6cm}p{8.4cm}p{2.4cm}}
+\caption{Testes do ambiente.}\label{tab:testes}\\
+\toprule
+\textbf{Teste} & \textbf{O que exercita} & \textbf{Jobs} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Teste} & \textbf{O que exercita} & \textbf{Jobs} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\small\cod{mm\_smoke\_test} & \small Caminho completo com um job $6\times5\times7$ & \small 1 \\
+\small\cod{mm\_cases\_test} & \small Os casos do \textit{golden model}, mais $16\times16\times16$ & \small 7 \\
+\small\cod{mm\_edge\_dims\_test} & \small Cada dimensão em $\{1, T-1, T, T+1, 2T, 2T+1\}$, mais $64\times64\times64$ & \small 21 \\
+\small\cod{mm\_dim\_cross\_test} & \small Pares de categoria $M \times K$ e $N \times K$ & \small 36 \\
+\small\cod{mm\_dim\_mn\_test} & \small Pares de categoria $M \times N$ & \small 36 \\
+\small\cod{mm\_data\_test} & \small Os nove modos de dados, inclusive $|C| = 2^{20}$ & \small 21 \\
+\small\cod{mm\_wait\_modes\_test} & \small O mesmo job nos quatro modos de espera & \small 4 \\
+\small\cod{mm\_golden\_test} & \small $C$ comparada também com os vetores do \cod{golden.py} & \small 9 \\
+\small\cod{mm\_addr\_test} & \small Regiões encostadas, cruzando 4~KiB e no fim da DMEM & \small 27 \\
+\small\cod{mm\_err\_test} & \small Os quatro códigos de erro, as prioridades e um job válido depois de cada erro & \small 64 \\
+\small\cod{mm\_soft\_reset\_test} & \small Aborto com vários atrasos e fim antes do aborto & \small 38 \\
+\small\cod{mm\_busy\_wr\_test} & \small Escritas com \cod{BUSY = 1} ignoradas pelo DMA & \small 12 \\
+\small\cod{mm\_reset\_test} & \small Reset no meio do job e entre jobs & \small 8 + 5 descartados \\
+\small\cod{mm\_rand\_test} & \small Tudo aleatório, dimensões até 64 & \small 30 \\
+\small\cod{mm\_rand\_full\_test} & \small Aleatório com todos os desfechos: 45\% normais, 25\% com erro, 12\% aborto, 10\% \cod{BUSY}, 8\% reset & \small 40 \\
+\end{longtable}
+
+\subsection{Regressão}
+
+A mesma lista roda nas seis configurações, sempre com cobertura ligada:
+\begin{itemize}
+    \item os 13 testes dirigidos com seed 1;
+    \item sete deles (endereço, erro, aborto, \cod{BUSY}, reset, bordas e modos de espera) também com seed 2 e \textit{backpressure};
+    \item \cod{mm\_rand\_full\_test} com quatro seeds, duas com \textit{backpressure};
+    \item \cod{mm\_rand\_test} com dez seeds fixas, cinco com \textit{backpressure}, mais cinco seeds novas sorteadas a cada rodada e gravadas no log.
+\end{itemize}
+São 39 execuções por configuração e 234 no total. As seis configurações rodam em paralelo, cada uma com biblioteca, logs e base de cobertura próprios.
+
+%=====================================================================
+\section{Scoreboard e Checagens}
+
+\subsection{O que é conferido em cada job}
+
+O scoreboard tira um item de cada FIFO e compara. A ordem das checagens importa: se os números de job não batem, o par não é comparado, para não gerar uma cascata de erros de $C$ que esconderia a causa real. A Tabela~\ref{tab:checks} lista as checagens.
+
+\begin{longtable}{p{3.2cm}p{11.2cm}}
+\caption{Checagens do scoreboard, na ordem em que são feitas.}\label{tab:checks}\\
+\toprule
+\textbf{Mensagem} & \textbf{Dispara quando} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Mensagem} & \textbf{Dispara quando} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\small\cod{SB\_ORDER} & \small O número do job observado difere do esperado \\
+\small\cod{SB\_TIMEOUT} & \small O job não terminou dentro do limite \\
+\small\cod{SB\_OUTCOME} & \small O desfecho observado não é o esperado (o aborto é aceito quando o teste pediu aborto) \\
+\small\cod{SB\_STS} & \small Status, status depois da limpeza ou estado do firmware diferentes do esperado \\
+\small\cod{SB\_C} & \small Só no OK: $C_{ij}$ diferente, com linha, coluna, esperado e obtido \\
+\small\cod{SB\_C\_UNWRITTEN} & \small Só no OK: o elemento divergente ainda tem o valor-veneno, ou seja, o DUT não escreveu \\
+\small\cod{SB\_X} & \small X ou Z em $A$, $B$, $C$, na caixa ou em qualquer palavra da DMEM \\
+\small\cod{SB\_MEM} & \small Alguma palavra da DMEM mudou fora das regiões que o job pode escrever \\
+\small\cod{SB\_GUARD} & \small A palavra-guarda logo depois de $C$ mudou \\
+\small\cod{SB\_INFO} & \small A identificação do hardware não bate com $T$ e \cod{PINGPONG} \\
+\small\cod{SB\_CYC} & \small Os ciclos de cálculo diferem de $\lceil M/T\rceil \lceil N/T\rceil \lceil K/T\rceil (3T-1)$ \\
+\small\cod{SB\_CYCLES} & \small \cod{CYCLES} fora do intervalo entre os ciclos de cálculo e o teto \\
+\small\cod{SB\_WAIT} & \small Contador de espera zerado no \textit{polling}, na disputa ou no aborto \\
+\small\cod{SB\_SCRATCH} & \small Na disputa, a soma do rascunho não cresceu exatamente o número de voltas \\
+\small\cod{SB\_BUSY} & \small As escritas feitas com \cod{BUSY = 1} não foram ignoradas \\
+\small\cod{SB\_HALT} & \small O pino \cod{halt} subiu no fim de um job \\
+\small\cod{SB\_IRQ} & \small O \cod{irq} não seguiu a \textit{flag} de interrupção (no aborto, não pode aparecer) \\
+\end{longtable}
+
+Fora do scoreboard, também derrubam o veredito: \textit{timeouts} do driver e do monitor, \cod{irq} alto durante o reset, contagens de jobs e de resets inconsistentes, \cod{halt} que não sobe no fim, falhas das assertions do DMA, violações dos \cod{axi\_checker} e qualquer \cod{\$error} do RTL encontrado no log pelo Makefile. Nesse último caso a execução é marcada \cod{RTL CHECK FAIL} mesmo que o UVM tenha dado PASS.
+
+No \cod{check\_phase}, o scoreboard acusa erro se sobrou item em alguma FIFO, e também se nenhum job foi comparado: um teste que não comparou nada nunca passa.
+
+\subsection{Desfecho esperado}
+
+\begin{table}[H]
+\centering
+\small
+\caption{O que se espera de cada desfecho.}
+\label{tab:desfecho}
+\begin{tabularx}{\textwidth}{p{2.3cm}p{1.9cm}p{1.5cm}p{2.1cm}L}
+\toprule
+\textbf{Desfecho} & \textbf{Status} & \textbf{Após limpeza} & \textbf{$C$} & \textbf{Pode escrever} \\
+\midrule
+OK & \cod{0x02} & \cod{0x00} & Igual a $A\times B$ & Saída da caixa, $C$, rascunho na disputa \\
+Dimensão, alinhamento & \cod{(cód<<4)|6} & \cod{cód<<4} & Não comparada & Saída da caixa, rascunho \\
+Leitura, escrita & \cod{(cód<<4)|6} & \cod{cód<<4} & Não comparada & Saída da caixa, $C$ dentro da DMEM, rascunho \\
+Aborto & \cod{0x00} & \cod{0x00} & Não comparada & Saída da caixa, $C$ dentro da DMEM \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Teto de \cod{CYCLES}}
+
+\cod{CYCLES} é medido pelo próprio DUT, então não podíamos usá-lo como referência, e só registrar o valor não provaria nada. Por isso definimos um teto calculado sem olhar a saída:
+\[
+\text{teto} = \text{ciclos de cálculo} + K_r\,(w_{rd} + w_{wr}) + K_0,
+\]
+onde $w_{rd} = \lceil M/T\rceil \lceil N/T\rceil \lceil K/T\rceil \cdot 2T \lceil T/4\rceil$ é o número de palavras de $A$ e $B$ lidas, $w_{wr} = MN$ é o de palavras de $C$ escritas, $K_r = 14$ ciclos por palavra e $K_0 = 400$ ciclos. As constantes foram calibradas com o pior caso medido na implementação, vezes 2 de margem.
+
+Na regressão final, o maior uso do teto foi 70,5\%: $T=2$, \cod{PINGPONG} = 0, com \textit{backpressure}, job $24\times46\times26$, \cod{CYCLES} = 160.705 para um teto de 228.004. A margem efetiva nesse caso é de 1,42 vezes, menor que os 2 vezes da calibração. A equipe decidiu manter as constantes e documentar a margem medida (decisão P2 do fechamento): o caso \cod{cycles} do \cod{envcheck} prova que a checagem dispara, e recalibrar agora mudaria o veredito de uma regressão já fechada. Fica a regra de recalibrar se algum job passar de 80\%.
+
+%=====================================================================
+\section{Modelo de Cobertura}
+
+\subsection{Cobertura funcional}
+
+A \cod{mm\_coverage} amostra só o item do monitor, nunca o do driver. Itens com \textit{timeout} não são amostrados, e jobs interrompidos por reset nunca chegam a ser publicados. São sete covergroups (Tabela~\ref{tab:cg}).
+
+\begin{longtable}{p{2.3cm}p{6.4cm}p{5.6cm}}
+\caption{Covergroups.}\label{tab:cg}\\
+\toprule
+\textbf{Grupo} & \textbf{Coverpoints e crosses} & \textbf{Por que importa} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Grupo} & \textbf{Coverpoints e crosses} & \textbf{Por que importa} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\small\cod{cg\_dims} & \small Cada dimensão em 1, menor que $T$, igual a $T$, múltiplo de $T$, não múltiplo e grande (33 a 64); resto da divisão por $T$, cada valor ao menos duas vezes; número de blocos de saída e de blocos de $K$, inclusive o máximo; crosses $M\times K$, $N\times K$, $M\times N$, blocos $\times$ blocos de $K$ e as oito combinações de borda & \small Cobre o \textit{tiling}: bloco parcial, bloco exato, vários blocos, bordas com preenchimento por zero e acumulação entre blocos de $K$ \\
+\small\cod{cg\_data} & \small Tipo de dado inferido de $A$ e $B$ (zeros, com $-128$, com $127$, ambos, sinais mistos, só positivos, só negativos); módulo máximo de $C$ até $2^{20}$; sinal de $C$; cross com blocos de $K$ & \small Extremos da multiplicação com sinal e uso do acumulador além de 16 bits \\
+\small\cod{cg\_mode} & \small Os quatro modos de espera; número de \cod{wfi}; cross modo $\times$ blocos & \small Disputa da DMEM em operações curtas e longas \\
+\small\cod{cg\_addr} & \small Posição de $A$, $B$ e $C$ em terços da DMEM; regiões encostadas; cruzamento de 4~KiB; $C$ terminando no fim da DMEM & \small \textit{Bursts} que não podem cruzar 4~KiB e limite superior da memória \\
+\small\cod{cg\_outcome} & \small Causa do erro vista na caixa; desfecho; cross desfecho $\times$ espera; aborto ou fim em cada faixa de atraso; \cod{BUSY} em cada modo & \small Cada caminho de erro do DMA e cada janela de aborto \\
+\small\cod{cg\_seq} & \small Job OK depois de OK, erro, aborto e reset; dois OK seguidos com mais e com menos blocos & \small Estado residual entre jobs \\
+\small\cod{cg\_bus} & \small \textit{Backpressure} ligada ou não $\times$ modo de espera; ciclos de disputa real da DMEM & \small Barramento sob pressão \\
+\end{longtable}
+
+A meta é 100\% em cada configuração. Bins impossíveis numa configuração viram \cod{ignore\_bins} com a justificativa no código, como o bin "menor que $T$" quando $T = 2$.
+
+\subsection{Cobertura de código}
+
+Toda compilação liga a cobertura de bloco, expressão, FSM e \textit{toggle} no DUT. Ficam fora da conta o próprio ambiente, os módulos de terceiros em \cod{rtl/third\_party} e o gerador de \textit{backpressure}. O módulo de assertions do DMA fica dentro. As metas valem para a união das seis configurações: bloco $\geq 95\%$, expressão $\geq 90\%$, estados de FSM 100\% e transições $\geq 90\%$; o \textit{toggle} é só reportado.
+
+\subsection{Lacunas aceitas}
+
+O script \cod{cov\_check.py} lê os relatórios do IMC e compara com as metas. Uma métrica abaixo da meta só passa se cada item que falta estiver no arquivo \cod{sim/cov\_accepted.txt}, identificado por instância, linha, expressão e termos, com o motivo; qualquer item novo, ou pior que o registrado, derruba o portão. Preferimos isso a excluir itens no IMC, porque a exclusão some do relatório e a lista continua visível. A Tabela~\ref{tab:lacunas} mostra os 26 itens aceitos.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Lacunas de cobertura aceitas.}
+\label{tab:lacunas}
+\begin{tabularx}{\textwidth}{p{3.9cm}p{1.3cm}L}
+\toprule
+\textbf{Onde} & \textbf{Termos} & \textbf{Por que não é alcançável} \\
+\midrule
+Assertions do DMA (H1, H2, H4, H6) & 12 & O termo que falta é a própria condição de falha da assertion: só aparece com defeito no RTL \\
+\cod{\$error} de protocolo na FIFO de $C$, no adapter e na memória & 5 & Também só disparam com defeito \\
+Interface AXI dos registradores do DMA & 4 & \textit{Bursts} de vários \textit{beats}: a CPU só faz acessos de um \textit{beat} e o DMA não endereça os próprios registradores \\
+Controle da CPU (\cod{fence}, \cod{jalr}) e ALU (\cod{sub}) & 3 & Instruções que o firmware do sistema não usa \\
+FSM de cálculo do DMA & 1 & Guarda redundante: a condição é impossível pela construção do FSM. Listada para revisão do RTL, sem alteração \\
+Funcional, $T = 8$: \cod{x\_sr done,zero} & -- & O menor job leva 83 ciclos em $T=8$, e o aborto com atraso zero sempre chega antes. Em $T=4$ o job leva 52 ciclos e o bin é coberto \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Os 25 termos de expressão são exatamente os 200 $-$ 175 que faltam na união. Os 53 blocos e a transição de FSM descobertos também foram classificados um a um em \cod{fechamento\_lacunas.md}, e nenhum deles é alcançável a partir do top.
+
+%=====================================================================
+\section{Testando o Próprio Ambiente}
+
+\subsection{Falha injetada para a demonstração}
+
+O PE é genérico e não sabe a própria posição na malha. Por isso a falha entra em dois pontos: um parâmetro \cod{BUG} no \cod{pe.v} e o \cod{accel.v} ligando esse parâmetro só no PE da posição (0,0). Com o \textit{define} \cod{INJECT\_BUG}, esse PE soma 1 a mais no primeiro produto de cada elemento:
+
+\begin{lstlisting}[language=Verilog]
+`ifdef INJECT_BUG
+    assign acc_next = en ? (acc_base + {{16{prod[15]}}, prod}
+                     + ((BUG && clr_acc) ? 32'sd1 : 32'sd0)) : acc_base;
+`else
+    assign acc_next = en ? (acc_base + {{16{prod[15]}}, prod}) : acc_base;
+`endif
+\end{lstlisting}
+
+O alvo \cod{make -C sim inject\_bug} recompila com o \textit{define} e roda o \cod{mm\_smoke\_test}. Com $T=4$ e o job $6\times5\times7$, o PE (0,0) calcula o primeiro elemento de cada bloco de saída, que são quatro: $C_{00}$, $C_{04}$, $C_{40}$ e $C_{44}$. O scoreboard aponta exatamente esses quatro, cada um com diferença de 1 (por exemplo, $C_{00}$ esperado 5089 e obtido 5090), e o veredito é TEST FAIL. Sem o \textit{define}, o RTL é idêntico ao original.
+
+\subsection{Autotestes do ambiente}
+
+Uma checagem que nunca disparou não prova nada. Por isso, cada checagem nova tem um autoteste no \cod{make envcheck}, que coloca um defeito só no ambiente (por \textit{define}) ou só no firmware (uma variante gerada automaticamente a partir do \cod{firmware.s}) e confere se a mensagem certa aparece. O RTL nunca muda.
+
+\begin{longtable}{p{2cm}p{8.2cm}>{\raggedright\arraybackslash}p{4.2cm}}
+\caption{Autotestes do \cod{make envcheck}.}\label{tab:envcheck}\\
+\toprule
+\textbf{Caso} & \textbf{Defeito provocado} & \textbf{Esperado} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Caso} & \textbf{Defeito provocado} & \textbf{Esperado} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\small\cod{x} & \small O driver escreve X em $A_{00}$ & \small \cod{SB\_X} \\
+\small\cod{assert} & \small O \cod{top\_tb} soma 1 ao contador de falhas das assertions & \small \cod{RTL\_ASSERT}, \cod{RTL CHECK FAIL} \\
+\small\cod{axi} & \small O \cod{top\_tb} soma 1 às violações de um \cod{axi\_checker} & \small \cod{AXI\_PROTO}, \cod{RTL CHECK FAIL} \\
+\small\cod{order} & \small O modelo de referência publica o job seguinte & \small \cod{SB\_ORDER} e nenhum \cod{SB\_C} \\
+\small\cod{cycles} & \small Teto de \cod{CYCLES} zerado & \small \cod{SB\_CYCLES} \\
+\small\cod{short\_m} & \small Firmware programa $M-1$ & \small \cod{SB\_C\_UNWRITTEN} \\
+\small\cod{write\_out} & \small Firmware escreve na palavra antes de $C$ & \small \cod{SB\_MEM} \\
+\small\cod{shift\_c} & \small Firmware programa o endereço de $C$ deslocado de 4 & \small \cod{SB\_MEM}, \cod{SB\_C\_UNWRITTEN} \\
+\small\cod{scratch} & \small Firmware soma 2 no rascunho & \small \cod{SB\_SCRATCH} \\
+\small\cod{busy\_rb} & \small Leitura de volta errada no teste de \cod{BUSY} & \small \cod{SB\_BUSY} \\
+\small\cod{w1c\_err} & \small Firmware limpa só o bit de término & \small \cod{SB\_STS} \\
+\small\cod{halt} & \small \cod{ebreak} trocado por laço infinito & \small \cod{TEST\_HALT} \\
+\small\cod{write\_c} & \small Firmware escreve uma palavra em $C$ & \small \cod{SB\_C} \\
+\small\cod{no\_end} & \small Firmware nunca escreve \cod{MB\_END} & \small \cod{DRV\_TIMEOUT} \\
+\small\cod{dmem\_a} & \small O driver troca $A_{00}$ na DMEM depois de gerar o item & \small PASS \\
+\end{longtable}
+
+O último caso é o contrário dos outros e precisa passar. O driver altera $A$ na memória sem atualizar o item, e mesmo assim o resultado bate, porque o monitor lê a $A$ que está de fato na DMEM e o modelo de referência calcula com ela. Isso prova que o esperado não depende do item do driver.
+
+%=====================================================================
+\section{Execução}
+
+Tudo é dirigido pelo \cod{sim/Makefile}. Os alvos usados na demonstração são:
+
+\begin{lstlisting}
+make -C sim clean compile                         # compilacao limpa
+make -C sim run TEST=mm_smoke_test SEED=1         # teste dirigido
+make -C sim run TEST=mm_rand_full_test SEED=<n>   # aleatorio com seed escolhida
+make -C sim cov                                   # abre o IMC com a uniao
+make -C sim wave TEST=mm_smoke_test               # operacao no SimVision
+make -C sim inject_bug                            # falha injetada, TEST FAIL
+\end{lstlisting}
+
+O \cod{run} e o \cod{wave} precisam da biblioteca compilada antes. Os parâmetros $T$ e \cod{PINGPONG} entram por \cod{T=} e \cod{PP=}, e \cod{PLUSARGS=+STALL} liga a \textit{backpressure}.
+
+O alvo \cod{make -C sim full} roda o fluxo inteiro, do zero até a cobertura, e para no primeiro passo que falhar: limpeza, geração do firmware e dos vetores, verificação das regras de acesso, regressão nas seis configurações, união das bases no IMC, portões de cobertura, autotestes, falha injetada e os testbenches de sistema da raiz. Esse último passo confirma que as mudanças de teste no \cod{top.v} não alteraram o comportamento original. Ao terminar, o alvo imprime \cod{FLUXO COMPLETO: PASS} só se todos os passos passaram.
+
+%=====================================================================
+\section{Resultados}
+
+Rodamos o \cod{make -C sim full} num clone limpo do repositório, a partir da tag de entrega, no WSL da disciplina. O fluxo levou 728~s (12 minutos), dos quais 556~s na regressão, e terminou em \cod{FLUXO COMPLETO: PASS}. As seeds novas dessa rodada foram 1979803248, 1581242526, 253940003, 1831679150 e 129269413.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Regressão e cobertura funcional por configuração.}
+\label{tab:res-cfg}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Configuração} & \textbf{PASS} & \textbf{FAIL} & \textbf{Funcional} & \textbf{Bins} \\
+\midrule
+$T=2$, PP = 0 & 39 & 0 & 100,00\% & 280/280 \\
+$T=2$, PP = 1 & 39 & 0 & 100,00\% & 280/280 \\
+$T=4$, PP = 0 & 39 & 0 & 100,00\% & 322/322 \\
+$T=4$, PP = 1 & 39 & 0 & 100,00\% & 322/322 \\
+$T=8$, PP = 0 & 39 & 0 & 99,70\% & 333/334 (lacuna aceita) \\
+$T=8$, PP = 1 & 39 & 0 & 99,70\% & 333/334 (lacuna aceita) \\
+\midrule
+\textbf{Total} & \textbf{234} & \textbf{0} & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+O número de bins cresce com $T$ porque os coverpoints de resto e de número de blocos dependem do tamanho da malha.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Cobertura de código na união das seis configurações.}
+\label{tab:res-cod}
+\begin{tabular}{lrrl}
+\toprule
+\textbf{Métrica} & \textbf{Resultado} & \textbf{Meta} & \textbf{Situação} \\
+\midrule
+Bloco & 95,79\% (1205/1258) & $\geq 95\%$ & Atingida \\
+Expressão & 87,50\% (175/200) & $\geq 90\%$ & Abaixo, com os 25 termos aceitos \\
+Estados de FSM & 100,00\% (55/55) & 100\% & Atingida \\
+Transições de FSM & 98,65\% (73/74) & $\geq 90\%$ & Atingida \\
+\textit{Toggle} & 89,67\% (17114/19086) & -- & Só reportado \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Os demais portões:
+\begin{itemize}
+    \item nenhuma execução com \cod{RTL CHECK FAIL} e nenhuma violação de protocolo AXI;
+    \item \cod{envcheck}: 15 de 15 casos OK;
+    \item \cod{inject\_bug}: TEST FAIL com os quatro \cod{SB\_C} esperados;
+    \item testbenches de sistema da raiz: 6 de 6 no TB-TOP e 12 de 12 no TB-FW, no Xcelium.
+\end{itemize}
+
+Também rodamos de novo, fora do fluxo UVM, os testbenches unitários da raiz (13 alvos no Icarus e 8 no Xcelium, mais os 30 programas de teste da CPU) e o teste de mutação do crossbar, que detectou 7 dos 8 mutantes; o oitavo é equivalente com os escravos atuais, como já estava documentado.
+
+%=====================================================================
+\section{Limitações}
+
+\begin{itemize}
+    \item \textbf{Expressão abaixo de 90\%.} A meta não foi atingida em número. Todos os 25 termos que faltam estão justificados, e a maioria é condição de falha de assertion ou de \cod{\$error}, que só apareceria com defeito no RTL.
+    \item \textbf{Uma única falha injetada no RTL.} Decidimos não acrescentar outras com \cod{`ifdef} para não mexer no RTL funcional. A detecção de erro de endereço e de escrita fora de $C$ é provada por firmwares defeituosos, não por defeitos no hardware.
+    \item \textbf{Margem do teto de \cod{CYCLES}.} O pior caso usa 70,5\% do teto. A checagem funciona, mas a margem é menor que a planejada.
+    \item \textbf{Dimensões acima de 64} não foram exercitadas, porque estão fora do requisito.
+    \item \textbf{Bin \cod{x\_sr done,zero} em $T = 8$} é inalcançável com o firmware atual e ficou como lacuna aceita.
+    \item \textbf{Cobertura de \textit{toggle}} em 89,67\%, só reportada, sem análise item a item.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusão}
+
+O ambiente verifica o sistema completo sem tocar nos registradores do DMA e sem depender de forma de onda. A escolha que mais simplificou o trabalho foi tratar o firmware como parte do estímulo: um único binário com caixa de correio permitiu rodar centenas de jobs aleatórios, com erros, abortos e resets no meio, sem recompilar nada e sem violar as regras de acesso. A segunda foi calcular o esperado a partir do que o monitor leu do DUT, o que tornou o scoreboard imune a qualquer diferença entre o que o driver pretendia e o que de fato chegou à memória.
+
+As 234 execuções aprovadas, a cobertura funcional completa em quatro das seis configurações e os autotestes mostram que o RTL faz o que o plano pede e que o próprio ambiente acusa os defeitos que deveria acusar. O que ficou abaixo da meta está listado item a item, com o motivo, e o portão de cobertura falha se qualquer item novo aparecer.
+
+%=====================================================================
+\begin{thebibliography}{9}
+\bibitem{sd242}
+CEPEDI. \textit{SD242: Trabalho Final de Verificação UVM}. Programa CI Digital, 2026. Disponível em \cod{docs/uvm/Trabalho\_Final\_Verificacao\_UVM.pdf}.
+
+\bibitem{uvm}
+Accellera Systems Initiative. \textit{Universal Verification Methodology (UVM) 1.2 User's Guide}. 2015.
+
+\bibitem{plano}
+Equipe do projeto. \textit{Plano de Verificação UVM}. \cod{docs/uvm/plano\_verificacao\_uvm.md}.
+
+\bibitem{lim}
+Equipe do projeto. \textit{Relatório de limitações da verificação} e \textit{Fechamento das lacunas}. \cod{docs/uvm/analise\_limitacoes/}.
+
+\bibitem{rel}
+Equipe do projeto. \textit{Relatório Técnico Final: Front-End RTL, Verificação UVM e Síntese Lógica}. \cod{docs/relatorio\_tecnico.pdf}.
+\end{thebibliography}
+
+\end{document}
