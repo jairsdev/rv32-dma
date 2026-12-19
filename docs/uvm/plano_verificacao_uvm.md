@@ -1033,13 +1033,13 @@ Duração medida: ver §16.1.
 
 | Passo | Comando | O que mostrar |
 |---|---|---|
-| 0. Evidência completa (antes da apresentação) | `make -C sim full NEW_SEEDS=5` | `logs/full.log` com `FLUXO COMPLETO: PASS`, as 6 configurações e as métricas da união (§14.5) |
-| 1. Compilação | `make -C sim compile` (sem `clean`, que apagaria a base de cobertura do passo 0) | Compilação sem erros |
+| 0. Evidência já no repositório | `sim/logs/regress.log` (versionado; o `clean` não o apaga, `KEEP_LOGS`) | Regressão das 6 configurações com seeds, vereditos, cobertura funcional e de código por configuração e da união. É a fonte do passo 4 |
+| 1. Compilação limpa | `make -C sim clean compile` | Artefatos removidos e compilação do zero, sem erros (SD242 §10.1) |
 | 2. Teste dirigido em batch | `make -C sim run TEST=mm_smoke_test SEED=1` | Topologia impressa pelo UVM, `SB: job 1 OK`, resumo do scoreboard, `TEST PASS` |
 | 3. Teste aleatório com seed do professor | `make -C sim run TEST=mm_rand_full_test SEED=<seed> NUM_JOBS=40 COV=1 [PLUSARGS=+STALL]` | Seed no log, jobs com dimensões, endereços e desfechos variados, `TEST PASS` |
-| 4. Cobertura | `make -C sim cov CFG=union` (base do passo 0) e `logs/regress.log` | No IMC: os 7 covergroups e a cobertura de código de `top_tb.u_dut`; cada item descoberto explicado (§12.9) |
+| 4. Cobertura, no log | `grep "\[COV\]" sim/logs/T4_PP1/mm_rand_full_test_<seed>*.log`; `grep "^Cobertura funcional" sim/logs/regress.log`; `grep -B2 "done,zero" sim/logs/regress.log \| head -3`; `sed -n '/uniao das 6/,$p' sim/logs/regress.log` | Os 7 covergroups do teste do passo 3; a funcional de cada configuração e da união; o único bin descoberto (`x_sr done,zero` em T = 8) e o motivo (§12.9); a cobertura de código da união contra as metas e os 25 termos de expressão aceitos em `sim/cov_accepted.txt` |
 | 5. Operação completa no SimVision | `make -C sim wave TEST=mm_smoke_test` | Sinais da tabela abaixo |
-| 6. Ambiente detectando um erro | `make -C sim inject_bug` (ou `compile BUG=1` + `run TEST=mm_smoke_test SEED=1`) | `uvm_error SB_C` com C[i][j], esperado e obtido; `TEST FAIL` |
+| 6. Ambiente detectando um erro | `make -C sim inject_bug` (ou `compile BUG=1` + `run TEST=mm_smoke_test SEED=1`) | A saída do alvo, `inject_bug: OK (TEST FAIL com 4 SB_C ...)`, e no log os 4 `uvm_error SB_C` com C[i][j], esperado e obtido, e o `TEST FAIL`. **Confira a saída do `make` antes do `grep`:** o `logs/inject_bug_mm_smoke_test_1.log` é versionado, então, se a compilação falhar, o `grep` mostra o log antigo como se tivesse rodado |
 | 7. Autotestes do ambiente | `logs/envcheck/envcheck.log` (ou `make -C sim envcheck`) | Cada checagem nova acusando o defeito certo (§13.3) |
 
 **Sinais do passo 5** (salvos em `sim/waves.tcl`), na ordem em que aparecem numa operação:
@@ -1051,6 +1051,8 @@ Duração medida: ver §16.1.
 | Processamento no systolic array | `u_accel.tile_start`, `tile_bank`, `first_k`, `last_k`, `acc_active`, `tile_done`, `pe_acc[0][0]` |
 | Escrita de C | `u_dma.m_awvalid`, `m_awaddr`, `m_wvalid`, `m_wdata`, `m_bvalid`, `c_release` |
 | Sinalização de término | `irq`, `u_dma.u_regs.done_q`, `error_q`, `err_code_q`, `u_cpu` estado WAIT → FETCH, escrita em `MB_END` (`0x1000_007C`) |
+
+**Cobertura no log, não no IMC:** o passo 1 exige compilação limpa, e o `clean` apaga as bases `cov_merged/`; um clone novo também não as tem. Por isso o passo 4 mostra a cobertura no log, como o SD242 §10.4 permite. Para mostrar também no IMC, rode antes `make -C sim full` numa segunda cópia do repositório e abra `make -C sim cov` a partir dela.
 
 **Antes do dia:** ensaiar no servidor da disciplina, com o mesmo usuário, e gravar a tela da demonstração como contingência (SD242 §10).
 

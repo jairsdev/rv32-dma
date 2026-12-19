@@ -601,12 +601,13 @@ Tudo é dirigido pelo \cod{sim/Makefile}. Os alvos usados na demonstração são
 make -C sim clean compile                         # compilacao limpa
 make -C sim run TEST=mm_smoke_test SEED=1         # teste dirigido
 make -C sim run TEST=mm_rand_full_test SEED=<n>   # aleatorio com seed escolhida
-make -C sim cov                                   # abre o IMC com a uniao
+grep "^Cobertura funcional" sim/logs/regress.log  # cobertura no log
+sed -n '/uniao das 6/,$p' sim/logs/regress.log    # codigo da uniao
 make -C sim wave TEST=mm_smoke_test               # operacao no SimVision
 make -C sim inject_bug                            # falha injetada, TEST FAIL
 \end{lstlisting}
 
-O \cod{run} e o \cod{wave} precisam da biblioteca compilada antes. Os parâmetros $T$ e \cod{PINGPONG} entram por \cod{T=} e \cod{PP=}, e \cod{PLUSARGS=+STALL} liga a \textit{backpressure}.
+O \cod{run} e o \cod{wave} precisam da biblioteca compilada antes. Como a compilação limpa apaga as bases do IMC, na demonstração a cobertura é mostrada no log: o \cod{regress.log} versionado sobrevive ao \cod{clean} e traz a cobertura funcional e de código de cada configuração e da união, e o teste aleatório rodado com \cod{COV=1} imprime o percentual dos sete covergroups. Os parâmetros $T$ e \cod{PINGPONG} entram por \cod{T=} e \cod{PP=}, e \cod{PLUSARGS=+STALL} liga a \textit{backpressure}.
 
 O alvo \cod{make -C sim full} roda o fluxo inteiro, do zero até a cobertura, e para no primeiro passo que falhar: limpeza, geração do firmware e dos vetores, verificação das regras de acesso, regressão nas seis configurações, união das bases no IMC, portões de cobertura, autotestes, falha injetada e os testbenches de sistema da raiz. Esse último passo confirma que as mudanças de teste no \cod{top.v} não alteraram o comportamento original. Ao terminar, o alvo imprime \cod{FLUXO COMPLETO: PASS} só se todos os passos passaram.
 
